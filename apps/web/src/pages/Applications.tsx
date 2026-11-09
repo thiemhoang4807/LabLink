@@ -23,6 +23,8 @@ import {
   dateLabel,
   initials,
   statusLabel,
+  CandidateCardSkeleton,
+  RetryBanner,
 } from "../components/ui";
 
 const columns: ApplicationStatus[] = [
@@ -40,7 +42,8 @@ const transitions: Record<ApplicationStatus, ApplicationStatus[]> = {
   withdrawn: [],
 };
 export function Applications() {
-  const { user, applications, labs, refresh, notify } = useApp();
+  const { user, applications, labs, refresh, notify, loading, dataError } =
+    useApp();
   const lecturer = user.role === "lecturer";
   const [selected, setSelected] = useState<number | null>(null),
     [labFilter, setLabFilter] = useState("all"),
@@ -109,6 +112,9 @@ export function Applications() {
           <ArrowUpRight size={17} />
         </Link>
       </div>
+      {dataError && (
+        <RetryBanner error={dataError} onRetry={() => void refresh()} />
+      )}
       <div className="application-summary">
         {columns.map((c, i) => (
           <div key={c}>
@@ -201,49 +207,53 @@ export function Applications() {
                   </span>
                 </div>
                 <div className="kanban-cards">
-                  {visible
-                    .filter((a) => a.status === col)
-                    .map((a) => (
-                      <article
-                        className="candidate-card"
-                        key={a.id}
-                        draggable={!busy && transitions[a.status].length > 0}
-                        onDragStart={(e) =>
-                          e.dataTransfer.setData("text/plain", String(a.id))
-                        }
-                      >
-                        <div className="candidate-top">
-                          <span className="avatar candidate-avatar">
-                            {initials(a.student_name)}
-                          </span>
-                          <GripVertical size={16} />
-                        </div>
-                        <button
-                          className="candidate-name"
-                          onClick={() => openDetail(a)}
+                  {loading && !applications.length ? (
+                    <CandidateCardSkeleton />
+                  ) : (
+                    visible
+                      .filter((a) => a.status === col)
+                      .map((a) => (
+                        <article
+                          className="candidate-card"
+                          key={a.id}
+                          draggable={!busy && transitions[a.status].length > 0}
+                          onDragStart={(e) =>
+                            e.dataTransfer.setData("text/plain", String(a.id))
+                          }
                         >
-                          {a.student_name}
-                          <ArrowUpRight size={16} />
-                        </button>
-                        <p>{a.lab_name}</p>
-                        <Tags values={a.student_skills} limit={3} />
-                        <div className="candidate-footer">
-                          <span>
-                            GPA{" "}
-                            <strong>{a.student_gpa?.toFixed(2) || "—"}</strong>
-                          </span>
-                          <small>{dateLabel(a.created_at)}</small>
-                        </div>
-                        <button
-                          className="candidate-open"
-                          onClick={() => openDetail(a)}
-                        >
-                          Xem hồ sơ
-                          <ArrowRight size={14} />
-                        </button>
-                      </article>
-                    ))}
-                  {!visible.some((a) => a.status === col) && (
+                          <div className="candidate-top">
+                            <span className="avatar candidate-avatar">
+                              {initials(a.student_name)}
+                            </span>
+                            <GripVertical size={16} />
+                          </div>
+                          <button
+                            className="candidate-name"
+                            onClick={() => openDetail(a)}
+                          >
+                            {a.student_name}
+                            <ArrowUpRight size={16} />
+                          </button>
+                          <p>{a.lab_name}</p>
+                          <Tags values={a.student_skills} limit={3} />
+                          <div className="candidate-footer">
+                            <span>
+                              GPA{" "}
+                              <strong>{a.student_gpa?.toFixed(2) || "—"}</strong>
+                            </span>
+                            <small>{dateLabel(a.created_at)}</small>
+                          </div>
+                          <button
+                            className="candidate-open"
+                            onClick={() => openDetail(a)}
+                          >
+                            Xem hồ sơ
+                            <ArrowRight size={14} />
+                          </button>
+                        </article>
+                      ))
+                  )}
+                  {!loading && !visible.some((a) => a.status === col) && (
                     <div className="kanban-empty">
                       <Layers3 size={22} />
                       <p>Chưa có hồ sơ ở bước này</p>
@@ -254,6 +264,11 @@ export function Applications() {
             ))}
           </div>
         </>
+      ) : loading && !applications.length ? (
+        <div className="application-list">
+          <CandidateCardSkeleton />
+          <CandidateCardSkeleton />
+        </div>
       ) : visible.length ? (
         <div className="application-list">
           {visible.map((a) => (

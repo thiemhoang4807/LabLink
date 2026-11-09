@@ -12,11 +12,30 @@ import {
   TrendingUp,
 } from "lucide-react";
 import { useApp } from "../App";
-import { LabCard, Status, dateLabel, Empty } from "../components/ui";
+import {
+  LabCard,
+  Status,
+  dateLabel,
+  Empty,
+  StatSkeleton,
+  LabCardSkeleton,
+  TableRowSkeleton,
+  RetryBanner,
+} from "../components/ui";
 
 export function Dashboard() {
-  const { user, labs, applications, matches, favorites, toggleFavorite } =
-    useApp();
+  const {
+    user,
+    labs,
+    applications,
+    matches,
+    favorites,
+    toggleFavorite,
+    metrics,
+    loading,
+    dataError,
+    refresh,
+  } = useApp();
   const navigate = useNavigate();
   const lecturer = user.role === "lecturer";
   const steps = [
@@ -43,8 +62,12 @@ export function Dashboard() {
   const stats = [
     {
       label: lecturer ? "Phòng lab của bạn" : "Phòng lab đang mở",
-      value: labs.filter((l) => (lecturer ? l.owner_id === user.id : l.is_open))
-        .length,
+      value: metrics
+        ? lecturer
+          ? metrics.owned_labs
+          : metrics.open_labs
+        : labs.filter((l) => (lecturer ? l.owner_id === user.id : l.is_open))
+            .length,
       icon: FlaskConical,
       hint: lecturer
         ? "Không gian nghiên cứu của bạn"
@@ -53,7 +76,7 @@ export function Dashboard() {
     },
     {
       label: lecturer ? "Hồ sơ nhận được" : "Hồ sơ đã ứng tuyển",
-      value: applications.length,
+      value: metrics ? metrics.total_applications : applications.length,
       icon: FileText,
       hint: lecturer
         ? "Ứng viên trong các lab của bạn"
@@ -62,14 +85,18 @@ export function Dashboard() {
     },
     {
       label: "Đang phỏng vấn",
-      value: applications.filter((a) => a.status === "interview").length,
+      value: metrics
+        ? metrics.interviews
+        : applications.filter((a) => a.status === "interview").length,
       icon: CalendarDays,
       hint: "Chủ động trao đổi bước tiếp theo",
       tone: "orange",
     },
     {
       label: "Đã chấp nhận",
-      value: applications.filter((a) => a.status === "accepted").length,
+      value: metrics
+        ? metrics.accepted
+        : applications.filter((a) => a.status === "accepted").length,
       icon: CircleCheck,
       hint: "Một khởi đầu cho hành trình mới",
       tone: "purple",
@@ -98,6 +125,9 @@ export function Dashboard() {
           {lecturer ? "Quản lý phòng lab" : "Cập nhật hồ sơ"}
         </Link>
       </div>
+      {dataError && (
+        <RetryBanner error={dataError} onRetry={() => void refresh()} />
+      )}
       <section className="welcome-banner">
         <div className="welcome-copy">
           <div className="banner-label">
@@ -159,30 +189,39 @@ export function Dashboard() {
         </div>
       </section>
       <section className="stats-grid" aria-label="Số liệu tổng quan">
-        {stats.map((s) => (
-          <button
-            className="stat-card"
-            key={s.label}
-            onClick={() =>
-              navigate(
-                s.label.includes("lab") || s.label.includes("Lab")
-                  ? lecturer
-                    ? "/manage"
-                    : "/explore"
-                  : "/applications",
-              )
-            }
-          >
-            <div className="stat-top">
-              <span>{s.label}</span>
-              <span className={`stat-icon ${s.tone}`}>
-                <s.icon size={18} strokeWidth={1.7} />
-              </span>
-            </div>
-            <strong>{s.value.toString().padStart(2, "0")}</strong>
-            <small>{s.hint}</small>
-          </button>
-        ))}
+        {loading && !labs.length ? (
+          <>
+            <StatSkeleton />
+            <StatSkeleton />
+            <StatSkeleton />
+            <StatSkeleton />
+          </>
+        ) : (
+          stats.map((s) => (
+            <button
+              className="stat-card"
+              key={s.label}
+              onClick={() =>
+                navigate(
+                  s.label.includes("lab") || s.label.includes("Lab")
+                    ? lecturer
+                      ? "/manage"
+                      : "/explore"
+                    : "/applications",
+                )
+              }
+            >
+              <div className="stat-top">
+                <span>{s.label}</span>
+                <span className={`stat-icon ${s.tone}`}>
+                  <s.icon size={18} strokeWidth={1.7} />
+                </span>
+              </div>
+              <strong>{s.value.toString().padStart(2, "0")}</strong>
+              <small>{s.hint}</small>
+            </button>
+          ))
+        )}
       </section>
       <div className="dashboard-grid">
         <section className="recommendations">
@@ -206,19 +245,26 @@ export function Dashboard() {
             </Link>
           </div>
           <div className="lab-grid dashboard-labs">
-            {ranked.slice(0, 2).map((lab, i) => (
-              <LabCard
-                key={lab.id}
-                lab={lab}
-                index={i}
-                match={matches.find((m) => m.lab_id === lab.id)}
-                saved={favorites.includes(lab.id)}
-                onSave={() => toggleFavorite(lab.id)}
-                onOpen={() => navigate(`/explore?lab=${lab.id}`)}
-              />
-            ))}
+            {loading && !labs.length ? (
+              <>
+                <LabCardSkeleton index={0} />
+                <LabCardSkeleton index={1} />
+              </>
+            ) : (
+              ranked.slice(0, 2).map((lab, i) => (
+                <LabCard
+                  key={lab.id}
+                  lab={lab}
+                  index={i}
+                  match={matches.find((m) => m.lab_id === lab.id)}
+                  saved={favorites.includes(lab.id)}
+                  onSave={() => toggleFavorite(lab.id)}
+                  onOpen={() => navigate(`/explore?lab=${lab.id}`)}
+                />
+              ))
+            )}
           </div>
-          {!labs.length && (
+          {!loading && !labs.length && (
             <Empty
               title="Chưa có phòng lab"
               text="Các phòng lab sẽ xuất hiện sau khi được tạo."
@@ -296,7 +342,25 @@ export function Dashboard() {
             <ArrowRight size={16} />
           </Link>
         </div>
-        {applications.length ? (
+        {loading && !applications.length ? (
+          <div className="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>{lecturer ? "ỨNG VIÊN" : "PHÒNG LAB"}</th>
+                  <th>NGÀY NỘP</th>
+                  <th>TRẠNG THÁI</th>
+                  <th />
+                </tr>
+              </thead>
+              <tbody>
+                <TableRowSkeleton columns={4} />
+                <TableRowSkeleton columns={4} />
+                <TableRowSkeleton columns={4} />
+              </tbody>
+            </table>
+          </div>
+        ) : applications.length ? (
           <div className="table-wrap">
             <table>
               <thead>

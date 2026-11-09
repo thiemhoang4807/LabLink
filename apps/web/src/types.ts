@@ -1,11 +1,15 @@
 export type Role = "student" | "lecturer";
+
 export interface DocumentRecord {
   id: number;
   filename: string;
   original_name?: string;
   kind: "cv" | "transcript";
+  size_bytes?: number;
   created_at?: string;
+  download_url?: string;
 }
+
 export interface User {
   id: number;
   name: string;
@@ -22,14 +26,20 @@ export interface User {
   consent_ai: boolean;
   documents?: DocumentRecord[];
 }
+
 export interface Publication {
   id: number;
+  lab_id?: number;
   title: string;
   abstract?: string;
   url?: string;
-  year?: number;
+  year?: number | null;
+  source?: string;
+  topics?: string[];
+  keywords?: string[];
   source_url?: string;
 }
+
 export interface Lab {
   id: number;
   name: string;
@@ -48,6 +58,7 @@ export interface Lab {
   is_open: boolean;
   publications?: Publication[];
 }
+
 export type ApplicationStatus =
   | "submitted"
   | "reviewing"
@@ -55,6 +66,17 @@ export type ApplicationStatus =
   | "accepted"
   | "rejected"
   | "withdrawn";
+
+export interface ApplicationEvent {
+  id?: number;
+  from_status?: string | null;
+  to_status?: string;
+  status?: string;
+  actor_id?: number;
+  note?: string;
+  created_at?: string;
+}
+
 export interface Application {
   id: number;
   lab_id: number;
@@ -69,21 +91,17 @@ export interface Application {
   status: ApplicationStatus;
   created_at: string;
   updated_at: string;
-  history?: {
-    from_status?: string;
-    to_status?: string;
-    status?: string;
-    note?: string;
-    created_at?: string;
-  }[];
+  history?: ApplicationEvent[];
   documents?: DocumentRecord[];
 }
+
 export interface Match {
   lab_id: number;
   score: number;
   reasons: string[];
   gaps: string[];
 }
+
 export interface Source {
   id: string | number;
   entity_id?: number;
@@ -93,6 +111,7 @@ export interface Source {
   excerpt?: string;
   score?: number;
 }
+
 export interface ChatReply {
   answer: string;
   mode: string;
@@ -101,6 +120,7 @@ export interface ChatReply {
   warning?: string | null;
   vector_store?: string;
 }
+
 export interface ImportPreview {
   title: string;
   summary: string;
@@ -109,9 +129,27 @@ export interface ImportPreview {
   publications: {
     title: string;
     abstract?: string;
-    year?: number;
+    year?: number | null;
     url?: string;
   }[];
   source_url: string;
   warning?: string;
+}
+
+export interface DashboardMetrics {
+  role: Role;
+  total_applications: number;
+  open_labs: number;
+  owned_labs: number;
+  by_status: Record<ApplicationStatus, number>;
+  pending: number;
+  interviews: number;
+  accepted: number;
+}
+
+export interface HealthResponse {
+  status: string;
+  env: string;
+  database: string;
+  ai_mode: string;
 }

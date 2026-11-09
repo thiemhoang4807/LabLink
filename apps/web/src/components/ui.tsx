@@ -1,4 +1,4 @@
-import { useEffect, useRef, type ReactNode } from "react";
+import { useEffect, useRef, type CSSProperties, type ReactNode } from "react";
 import {
   X,
   LoaderCircle,
@@ -11,6 +11,7 @@ import {
   MapPin,
   Users,
   Sparkles,
+  RotateCcw,
 } from "lucide-react";
 import type { ApplicationStatus, Lab, Match } from "../types";
 
@@ -22,6 +23,7 @@ export const statusLabel: Record<ApplicationStatus, string> = {
   rejected: "Chưa phù hợp",
   withdrawn: "Đã rút",
 };
+
 export const dateLabel = (value: string) =>
   new Date(
     value.endsWith("Z") || /[+-]\d\d:\d\d$/.test(value) ? value : value + "Z",
@@ -30,6 +32,7 @@ export const dateLabel = (value: string) =>
     month: "2-digit",
     year: "numeric",
   });
+
 export const initials = (value: string) =>
   value
     .trim()
@@ -38,6 +41,7 @@ export const initials = (value: string) =>
     .map((s) => s[0])
     .join("")
     .toUpperCase();
+
 export function Status({ status }: { status: ApplicationStatus }) {
   return (
     <span className={`status status-${status}`}>
@@ -46,6 +50,7 @@ export function Status({ status }: { status: ApplicationStatus }) {
     </span>
   );
 }
+
 export function Spinner({ label = "Đang tải dữ liệu…" }: { label?: string }) {
   return (
     <div className="loading" role="status">
@@ -54,6 +59,7 @@ export function Spinner({ label = "Đang tải dữ liệu…" }: { label?: stri
     </div>
   );
 }
+
 export function Empty({
   title,
   text,
@@ -74,6 +80,7 @@ export function Empty({
     </div>
   );
 }
+
 export function Notice({
   children,
   error = false,
@@ -91,6 +98,28 @@ export function Notice({
     </div>
   );
 }
+
+export function RetryBanner({
+  error,
+  onRetry,
+}: {
+  error: string;
+  onRetry: () => void;
+}) {
+  return (
+    <div className="notice notice-error" role="alert">
+      <CircleAlert size={18} />
+      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", width: "100%", gap: "12px", flexWrap: "wrap" }}>
+        <span>{error}</span>
+        <button className="button small secondary" onClick={onRetry} type="button">
+          <RotateCcw size={14} />
+          Thử lại
+        </button>
+      </div>
+    </div>
+  );
+}
+
 export function Tags({
   values,
   limit = 20,
@@ -111,6 +140,7 @@ export function Tags({
     </div>
   );
 }
+
 export function Modal({
   title,
   subtitle,
@@ -191,6 +221,7 @@ export function Modal({
     </div>
   );
 }
+
 export function LabCard({
   lab,
   match,
@@ -258,6 +289,117 @@ export function LabCard({
             phù hợp
           </span>
         )}
+      </div>
+    </article>
+  );
+}
+
+/* ---------------- Loading Skeletons ---------------- */
+
+export function Skeleton({
+  className = "",
+  width,
+  height,
+  borderRadius,
+  style,
+}: {
+  className?: string;
+  width?: string | number;
+  height?: string | number;
+  borderRadius?: string | number;
+  style?: CSSProperties;
+}) {
+  return (
+    <div
+      className={`skeleton ${className}`}
+      style={{
+        width: typeof width === "number" ? `${width}px` : width,
+        height: typeof height === "number" ? `${height}px` : height,
+        borderRadius:
+          typeof borderRadius === "number" ? `${borderRadius}px` : borderRadius,
+        ...style,
+      }}
+      aria-hidden="true"
+    />
+  );
+}
+
+export function StatSkeleton() {
+  return (
+    <div className="stat-card skeleton-stat" aria-hidden="true">
+      <div className="stat-top">
+        <Skeleton width="60%" height={14} />
+        <Skeleton width={32} height={32} borderRadius="50%" />
+      </div>
+      <Skeleton width="40%" height={32} style={{ margin: "8px 0" }} />
+      <Skeleton width="75%" height={12} />
+    </div>
+  );
+}
+
+export function LabCardSkeleton({ index = 0 }: { index?: number }) {
+  return (
+    <article
+      className="lab-card skeleton-card"
+      style={{ animationDelay: `${index * 45}ms` }}
+      aria-hidden="true"
+    >
+      <div className="lab-card-top">
+        <Skeleton width={44} height={44} borderRadius={12} />
+        <Skeleton width={28} height={28} borderRadius="50%" />
+      </div>
+      <Skeleton width="35%" height={12} style={{ marginBottom: "8px" }} />
+      <Skeleton width="85%" height={22} style={{ marginBottom: "6px" }} />
+      <Skeleton width="45%" height={14} style={{ marginBottom: "12px" }} />
+      <Skeleton width="100%" height={38} style={{ marginBottom: "14px" }} />
+      <div style={{ display: "flex", gap: "6px", marginBottom: "14px" }}>
+        <Skeleton width={60} height={24} borderRadius={12} />
+        <Skeleton width={70} height={24} borderRadius={12} />
+        <Skeleton width={50} height={24} borderRadius={12} />
+      </div>
+      <div className="lab-meta">
+        <Skeleton width="40%" height={14} />
+        <Skeleton width="30%" height={14} />
+      </div>
+      <div className="lab-card-footer" style={{ marginTop: "16px" }}>
+        <Skeleton width="45%" height={16} />
+        <Skeleton width="30%" height={16} />
+      </div>
+    </article>
+  );
+}
+
+export function TableRowSkeleton({ columns = 4 }: { columns?: number }) {
+  return (
+    <tr className="skeleton-row" aria-hidden="true">
+      {Array.from({ length: columns }).map((_, i) => (
+        <td key={i}>
+          <Skeleton
+            width={i === 0 ? "80%" : i === 1 ? "50%" : i === 2 ? "60%" : "24px"}
+            height={16}
+          />
+        </td>
+      ))}
+    </tr>
+  );
+}
+
+export function CandidateCardSkeleton() {
+  return (
+    <article className="candidate-card skeleton-card" aria-hidden="true">
+      <div className="candidate-top">
+        <Skeleton width={36} height={36} borderRadius="50%" />
+        <Skeleton width={16} height={16} />
+      </div>
+      <Skeleton width="70%" height={18} style={{ margin: "8px 0 4px" }} />
+      <Skeleton width="50%" height={13} style={{ marginBottom: "10px" }} />
+      <div style={{ display: "flex", gap: "4px", marginBottom: "10px" }}>
+        <Skeleton width={50} height={20} borderRadius={10} />
+        <Skeleton width={60} height={20} borderRadius={10} />
+      </div>
+      <div className="candidate-footer">
+        <Skeleton width="35%" height={14} />
+        <Skeleton width="30%" height={14} />
       </div>
     </article>
   );

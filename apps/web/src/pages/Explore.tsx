@@ -17,7 +17,16 @@ import {
 import { useApp } from "../App";
 import { api, json, errorMessage } from "../api";
 import type { Lab } from "../types";
-import { LabCard, Modal, Tags, Notice, Empty, Spinner } from "../components/ui";
+import {
+  LabCard,
+  Modal,
+  Tags,
+  Notice,
+  Empty,
+  Spinner,
+  LabCardSkeleton,
+  RetryBanner,
+} from "../components/ui";
 
 export function Explore() {
   const {
@@ -29,6 +38,8 @@ export function Explore() {
     applications,
     refresh,
     notify,
+    loading: appLoading,
+    dataError,
   } = useApp();
   const [params, setParams] = useSearchParams();
   const [search, setSearch] = useState(""),
@@ -133,6 +144,9 @@ export function Explore() {
           Nhờ trợ lý tìm giúp
         </Link>
       </div>
+      {dataError && (
+        <RetryBanner error={dataError} onRetry={() => void refresh()} />
+      )}
       <div className="explore-search">
         <Search size={21} />
         <input
@@ -190,19 +204,28 @@ export function Explore() {
         </div>
       </div>
       <div className="lab-grid explore-grid">
-        {filtered.map((lab, i) => (
-          <LabCard
-            key={lab.id}
-            lab={lab}
-            index={i}
-            match={matches.find((m) => m.lab_id === lab.id)}
-            saved={favorites.includes(lab.id)}
-            onSave={() => toggleFavorite(lab.id)}
-            onOpen={() => setParams({ lab: String(lab.id) })}
-          />
-        ))}
+        {appLoading && !labs.length ? (
+          <>
+            <LabCardSkeleton index={0} />
+            <LabCardSkeleton index={1} />
+            <LabCardSkeleton index={2} />
+            <LabCardSkeleton index={3} />
+          </>
+        ) : (
+          filtered.map((lab, i) => (
+            <LabCard
+              key={lab.id}
+              lab={lab}
+              index={i}
+              match={matches.find((m) => m.lab_id === lab.id)}
+              saved={favorites.includes(lab.id)}
+              onSave={() => toggleFavorite(lab.id)}
+              onOpen={() => setParams({ lab: String(lab.id) })}
+            />
+          ))
+        )}
       </div>
-      {!filtered.length && (
+      {!appLoading && !filtered.length && (
         <Empty
           title="Chưa tìm thấy kết nối phù hợp"
           text="Thử một từ khóa khác hoặc mở rộng bộ lọc chủ đề."
