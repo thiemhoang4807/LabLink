@@ -34,6 +34,8 @@ import {
   BookOpen,
   ShieldCheck,
   LoaderCircle,
+  GraduationCap,
+  Lightbulb,
 } from "lucide-react";
 import { api, json, errorMessage, ApiError } from "./api";
 import type { User, Lab, Application, Match } from "./types";
@@ -78,10 +80,12 @@ export function App() {
     [matches, setMatches] = useState<Match[]>([]);
   const [favorites, setFavorites] = useState<number[]>([]);
   const sessionVersion = useRef(0);
+
   const notify = useCallback(
     (message: string, error = false) => setToast({ message, error }),
     [],
   );
+
   const boot = useCallback(async () => {
     setBooting(true);
     setBootError("");
@@ -94,14 +98,17 @@ export function App() {
       setBooting(false);
     }
   }, []);
+
   useEffect(() => {
     void boot();
   }, [boot]);
+
   useEffect(() => {
     if (!toast) return;
     const t = setTimeout(() => setToast(null), 6000);
     return () => clearTimeout(t);
   }, [toast]);
+
   const refresh = useCallback(async () => {
     const version = sessionVersion.current;
     const [u, l, a] = await Promise.all([
@@ -122,6 +129,7 @@ export function App() {
       }
     }
   }, []);
+
   useEffect(() => {
     const expired = () => {
       sessionVersion.current++;
@@ -134,6 +142,7 @@ export function App() {
     window.addEventListener("lablink:unauthorized", expired);
     return () => window.removeEventListener("lablink:unauthorized", expired);
   }, []);
+
   useEffect(() => {
     if (user?.id) {
       void refresh().catch((e) => notify(errorMessage(e), true));
@@ -151,6 +160,7 @@ export function App() {
       }
     }
   }, [user?.id, refresh, notify]);
+
   const toggleFavorite = (id: number) =>
     setFavorites((values) => {
       const next = values.includes(id)
@@ -163,11 +173,15 @@ export function App() {
       }
       return next;
     });
+
   const logout = async () => {
     try {
       await api("/auth/logout", { method: "POST" });
     } catch (e) {
-      notify(`${errorMessage(e)} Bạn đã thoát khỏi giao diện; hãy đóng trình duyệt nếu đây không phải thiết bị riêng.`, true);
+      notify(
+        `${errorMessage(e)} Bạn đã thoát khỏi giao diện; hãy đóng trình duyệt nếu đây không phải thiết bị riêng.`,
+        true,
+      );
     } finally {
       sessionVersion.current++;
       setUser(null);
@@ -177,10 +191,12 @@ export function App() {
       setFavorites([]);
     }
   };
+
   const login = (next: User) => {
     sessionVersion.current++;
     setUser(next);
   };
+
   return (
     <>
       {booting ? (
@@ -239,6 +255,7 @@ export function App() {
     </>
   );
 }
+
 export function Brand() {
   return (
     <div className="brand">
@@ -266,6 +283,7 @@ function Login({
     [busy, setBusy] = useState(false),
     [error, setError] = useState("");
   const navigate = useNavigate();
+
   const submit = async (body: Record<string, string>, demo = false) => {
     setBusy(true);
     setError("");
@@ -282,6 +300,7 @@ function Login({
       setBusy(false);
     }
   };
+
   return (
     <div className="login-page">
       <section className="login-story">
@@ -296,8 +315,8 @@ function Login({
             <em>kết nối đúng.</em>
           </h1>
           <p>
-            Tìm người hướng dẫn, khám phá phòng lab và đưa ý tưởng của bạn tiến
-            xa hơn.
+            Tìm người hướng dẫn, khám phá phòng lab tại Trường Đại học Công nghệ
+            Thông tin (UIT) và đưa ý tưởng của bạn tiến xa hơn.
           </p>
           <div className="orbit-art" aria-hidden="true">
             <div className="orbit one" />
@@ -319,20 +338,20 @@ function Login({
           </div>
         </div>
         <div className="story-footer">
-          <span>DỰ ÁN SINH VIÊN</span>
+          <span>TRƯỜNG ĐH CÔNG NGHỆ THÔNG TIN · ĐHQG-HCM</span>
           <span>SEApp 2026 ↗</span>
         </div>
       </section>
       <section className="login-form-area">
         <div className="login-top">
-          KHÔNG GIAN KẾT NỐI NGHIÊN CỨU <span>●</span>
+          KHÔNG GIAN KẾT NỐI NGHIÊN CỨU UIT <span>●</span>
         </div>
         <div className="login-form">
-          <span className="eyebrow">CHÀO MỪNG ĐẾN LABLINK</span>
+          <span className="eyebrow">CHÀO MỪNG ĐẾN LABLINK UIT</span>
           <h2>{register ? "Bắt đầu hành trình." : "Chào bạn trở lại."}</h2>
           <p>
             {register
-              ? "Tạo hồ sơ để khám phá cơ hội nghiên cứu phù hợp."
+              ? "Tạo hồ sơ để khám phá cơ hội nghiên cứu phù hợp tại UIT."
               : "Ý tưởng tiếp theo đang chờ bạn khám phá."}
           </p>
           {bootError && (
@@ -374,7 +393,7 @@ function Login({
                 type="email"
                 required
                 autoComplete="email"
-                placeholder="ban@university.edu.vn"
+                placeholder="mssv@gm.uit.edu.vn"
               />
             </label>
             <label>
@@ -395,8 +414,8 @@ function Login({
               <label>
                 Bạn tham gia với vai trò
                 <select name="role">
-                  <option value="student">Sinh viên</option>
-                  <option value="lecturer">Giảng viên / Quản lý lab</option>
+                  <option value="student">Sinh viên UIT</option>
+                  <option value="lecturer">Giảng viên / Quản lý lab UIT</option>
                 </select>
               </label>
             )}
@@ -456,7 +475,7 @@ function Login({
           </div>
           <p className="demo-note">
             Dữ liệu minh họa. Tài khoản demo dùng chung để trải nghiệm luồng ứng
-            tuyển.
+            tuyển tại UIT.
           </p>
         </div>
         <div className="login-bottom">
@@ -475,14 +494,16 @@ function Shell({
   children: ReactNode;
   onLogout: () => void;
 }) {
-  const { user, applications } = useApp();
+  const { user, labs, applications } = useApp();
   const location = useLocation();
   const navigate = useNavigate();
   const [mobileOpen, setMobileOpen] = useState(false),
     [notifications, setNotifications] = useState(false);
+
   useEffect(() => {
     setMobileOpen(false);
   }, [location.pathname]);
+
   const links = [
     { to: "/", icon: LayoutDashboard, label: "Tổng quan", exact: true },
     { to: "/explore", icon: Compass, label: "Khám phá phòng lab" },
@@ -497,8 +518,12 @@ function Shell({
       : []),
     { to: "/profile", icon: UserRound, label: "Hồ sơ của tôi" },
   ];
+
   const current =
-    links.find((l) => l.to === location.pathname)?.label || "Tổng quan";
+    location.pathname === "/" ? "Tổng quan" : location.pathname === "/explore" ? "Khám phá phòng lab" : location.pathname === "/applications" ? (user.role === "lecturer" ? "Quản lý ứng tuyển" : "Hồ sơ ứng tuyển") : location.pathname === "/assistant" ? "Trợ lý nghiên cứu" : location.pathname === "/manage" ? "Phòng lab của tôi" : "Hồ sơ của tôi";
+
+  const openLabsCount = labs.filter((l) => l.is_open).length;
+
   return (
     <div className="app-shell">
       {mobileOpen && (
@@ -510,10 +535,10 @@ function Shell({
         </Link>
         <div className="workspace-pill">
           <span className="workspace-dot" />
-          Không gian {user.role === "student" ? "sinh viên" : "giảng viên"}
-          <ChevronDown size={13} />
+          <span>
+            Không gian {user.role === "student" ? "sinh viên" : "giảng viên"} · UIT
+          </span>
         </div>
-        <div className="nav-label">KHÔNG GIAN CỦA BẠN</div>
         <nav aria-label="Điều hướng chính">
           {links.map((l) => (
             <NavLink
@@ -524,7 +549,7 @@ function Shell({
                 `nav-item ${isActive ? "active" : ""}`
               }
             >
-              <l.icon size={19} strokeWidth={1.7} />
+              <l.icon size={18} strokeWidth={1.8} />
               <span>{l.label}</span>
               {l.ai && <span className="nav-ai">AI</span>}
               {l.to === "/applications" && applications.length > 0 && (
@@ -536,37 +561,40 @@ function Shell({
         <div className="sidebar-bottom">
           <div className="sidebar-note">
             <div>
-              <span className="note-star">✳</span>
-              <span>Cùng tạo điều mới.</span>
+              <Lightbulb size={16} className="note-star" />
+              <span>Cơ hội nghiên cứu UIT</span>
             </div>
             <p>
-              Một kết nối hôm nay.
-              <br />
-              Một khám phá ngày mai.
+              Hiện có {openLabsCount} phòng lab tại UIT đang mở đăng ký học kỳ này.
             </p>
-            <Link to="/assistant">
-              Tìm hướng nghiên cứu <ArrowUpRight size={16} />
-            </Link>
           </div>
-          <button className="sidebar-user" onClick={() => navigate("/profile")}>
-            <span className="avatar">{initials(user.name)}</span>
-            <span>
-              <strong>{user.name}</strong>
-              <small>
-                {user.role === "student" ? "Sinh viên" : "Giảng viên"}
-              </small>
-            </span>
-            <ArrowUpRight size={15} />
-          </button>
-          <button className="logout-button" onClick={onLogout}>
-            <LogOut size={15} />
-            Đăng xuất
-          </button>
-          <div className="sidebar-footnote">
-            LABLINK <span>SEAPP 2026</span>
+          <div className="sidebar-user-row">
+            <button
+              className="sidebar-user-info"
+              onClick={() => navigate("/profile")}
+            >
+              <span className="avatar">{initials(user.name)}</span>
+              <span>
+                <strong>{user.name.split(" ").slice(-2).join(" ")}</strong>
+                <small>
+                  {user.role === "student"
+                    ? `Sinh viên ${user.major ? user.major.slice(0, 12) : "UIT"}`
+                    : "Giảng viên UIT"}
+                </small>
+              </span>
+            </button>
+            <button
+              className="icon-button sidebar-logout-icon"
+              onClick={onLogout}
+              title="Đăng xuất"
+              aria-label="Đăng xuất"
+            >
+              <LogOut size={16} />
+            </button>
           </div>
         </div>
       </aside>
+
       <div className="main-shell">
         <header className="topbar">
           <div className="breadcrumbs">
@@ -577,15 +605,14 @@ function Shell({
             >
               <Menu size={22} />
             </button>
-            <span>Không gian làm việc</span>
+            <GraduationCap size={17} />
             <span className="breadcrumb-slash">/</span>
             <strong>{current}</strong>
           </div>
           <div className="topbar-actions">
             <button className="top-search" onClick={() => navigate("/explore")}>
-              <Search size={16} />
-              <span>Tìm phòng lab…</span>
-              <span className="search-shortcut">↗</span>
+              <span>Tìm phòng lab, giảng viên, đề tài...</span>
+              <Search size={15} className="top-search-icon" />
             </button>
             <button
               className="icon-button notification-button"
@@ -593,22 +620,24 @@ function Shell({
               aria-label="Xem cập nhật ứng tuyển"
             >
               <Bell size={19} />
+              {applications.length > 0 && <span className="notif-dot" />}
             </button>
-            <button className="header-logout" onClick={onLogout} aria-label="Đăng xuất">
-              <LogOut size={16} />
-              <span>Đăng xuất</span>
+            <span className="role-pill-top">
+              {user.role === "student" ? "SINH VIÊN" : "GIẢNG VIÊN"}
+            </span>
+            <button
+              className="top-user-trigger"
+              onClick={() => navigate("/profile")}
+              title={user.name}
+            >
+              <span className="top-avatar">{initials(user.name)}</span>
+              <ChevronDown size={14} />
             </button>
-            <div className="top-avatar" title={user.name}>
-              {initials(user.name)}
-            </div>
           </div>
         </header>
         <main id="main-content">{children}</main>
-        <footer className="main-footer">
-          <span>LabLink · Kết nối để khám phá.</span>
-          <span>Dự án tham gia SEApp 2026</span>
-        </footer>
       </div>
+
       {notifications && (
         <Modal
           title="Cập nhật ứng tuyển"
