@@ -13,10 +13,10 @@ import {
   UserCheck,
 } from "lucide-react";
 import { useApp } from "../App";
-import { LabCard, Status, dateLabel, Empty } from "../components/ui";
+import { LabCard, Status, statusLabel, dateLabel, Empty, StatSkeleton, RetryBanner } from "../components/ui";
 
 export function Dashboard() {
-  const { user, labs, applications, matches, favorites, toggleFavorite } =
+  const { user, labs, applications, matches, favorites, toggleFavorite, metrics, loading, dataError, refresh } =
     useApp();
   const navigate = useNavigate();
   const lecturer = user.role === "lecturer";
@@ -34,7 +34,7 @@ export function Dashboard() {
       label: "Thông tin cá nhân & GPA",
       sub:
         user.gpa != null
-          ? `Đã xác thực UIT · GPA ${user.gpa.toFixed(2)}/4.0`
+          ? `Tự khai · GPA ${user.gpa.toFixed(2)}/4.0`
           : "Chưa cập nhật GPA · Bấm để bổ sung",
       done: hasPersonal,
     },
@@ -51,7 +51,7 @@ export function Dashboard() {
       done: Boolean(cvDoc),
     },
     {
-      label: "Bảng điểm học tập chính thức",
+      label: "Bảng điểm (do bạn tải lên)",
       sub: transcriptDoc
         ? transcriptDoc.filename
         : "Chưa tải lên · Bấm để thêm tệp PDF",
@@ -69,18 +69,9 @@ export function Dashboard() {
       (matches.find((m) => m.lab_id === a.id)?.score || 0),
   );
 
-  const topMatchScore = matches.length
-    ? Math.round(Math.max(...matches.map((m) => m.score)))
-    : user.skills?.length
-      ? Math.min(96, 70 + user.skills.length * 4)
-      : 0;
-
-  const skillMatchPercent = user.skills?.length
-    ? Math.min(98, 65 + user.skills.length * 6)
-    : 20;
-
-  const gpaMatchPercent =
-    user.gpa != null ? Math.min(99, Math.round((user.gpa / 4) * 100)) : 50;
+  const topMatchScore = matches.length ? Math.round(Math.max(...matches.map((m) => m.score))) : null;
+  const skillMatchPercent = percent;
+  const gpaMatchPercent = user.gpa != null ? Math.round((user.gpa / 4) * 100) : 0;
 
   const openLabsCount = labs.filter((l) =>
     lecturer ? l.owner_id === user.id : l.is_open,
@@ -95,7 +86,7 @@ export function Dashboard() {
     {
       label: lecturer ? "Phòng lab của bạn" : "Phòng lab đang mở",
       value: String(openLabsCount).padStart(2, "0"),
-      badge: openLabsCount > 0 ? `+${Math.min(openLabsCount, 3)} mới` : "Đang đóng",
+      badge: lecturer ? "đang quản lý" : "đang mở",
       badgeTone: "green",
       icon: FlaskConical,
       hint: lecturer
@@ -106,7 +97,7 @@ export function Dashboard() {
     },
     {
       label: lecturer ? "Hồ sơ nhận được" : "Hồ sơ đã ứng tuyển",
-      value: String(applications.length).padStart(2, "0"),
+      value: String(metrics?.total_applications ?? applications.length).padStart(2, "0"),
       badge: "hồ sơ",
       badgeTone: "muted",
       icon: FileText,
@@ -119,19 +110,19 @@ export function Dashboard() {
     {
       label: "Đang phỏng vấn",
       value: String(interviewCount).padStart(2, "0"),
-      badge: interviewCount > 0 ? "Sắp diễn ra" : "Chưa có lịch",
+      badge: interviewCount > 0 ? "đang xử lý" : "chưa có",
       badgeTone: "orange",
       icon: CalendarDays,
       hint:
         interviewCount > 0
-          ? `Có ${interviewCount} lịch hẹn trao đổi chuyên môn`
+          ? `Có ${interviewCount} hồ sơ ở bước phỏng vấn`
           : "Chủ động chuẩn bị cho bước tiếp theo",
       tone: "orange",
     },
     {
       label: "Đã chấp nhận",
       value: String(acceptedApps.length).padStart(2, "0"),
-      badge: acceptedApps.length > 0 ? "Chính thức" : "Đang chờ",
+      badge: acceptedApps.length > 0 ? "Đã cập nhật" : "Đang chờ",
       badgeTone: "purple",
       icon: CircleCheck,
       hint:
@@ -157,8 +148,13 @@ export function Dashboard() {
     .sort((a, b) => b.created_at.localeCompare(a.created_at))
     .slice(0, 4);
 
+  if (loading && !labs.length) {
+    return <div className="page" role="status" aria-label="Đang tải dữ liệu"><StatSkeleton /><StatSkeleton /><span>Đang tải dữ liệu…</span></div>;
+  }
+
   return (
     <div className="page dashboard">
+      {dataError && <RetryBanner error={dataError} onRetry={() => { void refresh().catch(() => {}); }} />}
       <div className="page-heading">
         <div>
           <div className="eyebrow">GÓC NHÌN TỔNG QUAN</div>
@@ -239,7 +235,7 @@ export function Dashboard() {
           </div>
         </div>
 
-        <div className="matching-engine-card">
+        {!lecturer && <div className="matching-engine-card">
           <div className="engine-head">
             <div className="engine-title">
               <span className="engine-icon">
@@ -248,18 +244,18 @@ export function Dashboard() {
               <div>
                 <small>UIT Lab Matching Engine</small>
                 <strong>
-                  {topMatchScore >= 80
+                  {topMatchScore != null && topMatchScore >= 80
                     ? "Độ tương thích cao"
-                    : "Độ tương thích khá"}
+                    : "Gợi ý từ hồ sơ hiện tại"}
                 </strong>
               </div>
             </div>
-            <span className="match-pill">{topMatchScore}% Match</span>
+            <span className="match-pill">{topMatchScore != null ? `Điểm gợi ý ${topMatchScore}/100` : "Chưa có điểm đối sánh"}</span>
           </div>
 
           <div className="engine-metric">
             <div className="engine-metric-row">
-              <span>Kỹ năng kỹ thuật: {topSkills}</span>
+              <span>Mức độ hoàn thiện hồ sơ LabLink</span>
               <strong>{skillMatchPercent}%</strong>
             </div>
             <div className="engine-bar">
@@ -270,11 +266,9 @@ export function Dashboard() {
           <div className="engine-metric">
             <div className="engine-metric-row">
               <span>
-                Chuẩn đầu ra GPA{" "}
-                {user.gpa != null ? `(${user.gpa.toFixed(2)}/4.0)` : ""} & Điểm
-                chuyên ngành
+                GPA tự khai (thang 4.0)
               </span>
-              <strong>{gpaMatchPercent}%</strong>
+              <strong>{user.gpa != null ? `${user.gpa.toFixed(2)} / 4.0` : "Chưa khai"}</strong>
             </div>
             <div className="engine-bar">
               <span style={{ width: `${gpaMatchPercent}%` }} />
@@ -284,11 +278,11 @@ export function Dashboard() {
           <div className="engine-foot">
             <span className="engine-foot-left">
               <Sparkles size={13} />
-              <span>{openLabsCount} Lab tại UIT đang mở tuyển</span>
+              <span>{openLabsCount} lab đang mở nhận hồ sơ trên LabLink</span>
             </span>
-            <span className="engine-priority-tag">Ưu tiên tuyển</span>
+            <span className="engine-priority-tag">Gợi ý tham khảo</span>
           </div>
-        </div>
+        </div>}
       </section>
 
       <section className="stats-grid" aria-label="Số liệu tổng quan">
@@ -382,7 +376,7 @@ export function Dashboard() {
               <div>
                 <strong>Mức độ hoàn thiện</strong>
                 <p>
-                  Giảng viên UIT duyệt hồ sơ đạt trên 90% nhanh hơn gấp 2.5 lần.
+                  Mức hoàn thiện phản ánh các mục đã khai báo, không bảo đảm kết quả tuyển chọn.
                 </p>
               </div>
             </div>
@@ -432,7 +426,7 @@ export function Dashboard() {
             </div>
             <p>
               {bestLab
-                ? `"Bạn có thế mạnh tốt ở ${topSkills}. Tham gia ${bestLab.name} (${bestLab.lecturer_name}) sẽ tối ưu cơ hội nghiên cứu và công bố khoa học tại UIT."`
+                ? `Tham khảo ${bestLab.name} (${bestLab.lecturer_name}) và đối chiếu yêu cầu trước khi ứng tuyển.`
                 : `"Hãy cập nhật kỹ năng và định hướng nghiên cứu để AI gợi ý phòng lab tại UIT phù hợp nhất cho bạn."`}
             </p>
             <div className="advisor-mini-foot">
@@ -493,8 +487,8 @@ export function Dashboard() {
                     a.status === "interview"
                       ? "Phỏng vấn chuyên môn"
                       : a.status === "accepted"
-                        ? "Đã duyệt chính thức"
-                        : "Đang xem xét CV";
+                        ? "Đã chấp nhận"
+                        : statusLabel[a.status];
                   return (
                     <tr key={a.id}>
                       <td>

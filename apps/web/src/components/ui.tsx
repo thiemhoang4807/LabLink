@@ -1,4 +1,4 @@
-import { useEffect, useRef, type ReactNode } from "react";
+import { useEffect, useRef, type CSSProperties, type ReactNode } from "react";
 import {
   X,
   LoaderCircle,
@@ -206,24 +206,6 @@ export function Modal({
   );
 }
 
-const labHints = [
-  "Ưu tiên hồ sơ AI/NLP",
-  "Dự án Y tế thông minh",
-  "Tài trợ doanh nghiệp",
-  "Đang có thiết bị test",
-  "Đề tài trọng điểm UIT",
-  "Học bổng NCKH Lab",
-];
-
-const uitFaculties = [
-  "Khoa KHMT • UIT",
-  "Khoa Công nghệ Phần mềm • UIT",
-  "Khoa Kỹ thuật Máy tính • UIT",
-  "Khoa Hệ thống Thông tin • UIT",
-  "Khoa MMT & Truyền thông • UIT",
-  "Khoa KH & KTTT • UIT",
-];
-
 export function LabCard({
   lab,
   match,
@@ -241,9 +223,7 @@ export function LabCard({
   index?: number;
   layout?: "grid" | "row";
 }) {
-  const score = match ? Math.round(match.score) : 0;
-  const facultyHint = uitFaculties[lab.id % uitFaculties.length];
-  const rightHint = labHints[lab.id % labHints.length];
+  const score = match ? `${Math.round(match.score)}% phù hợp` : "Chưa có điểm đối sánh";
 
   if (layout === "row") {
     return (
@@ -261,7 +241,7 @@ export function LabCard({
                 <h3>{lab.name}</h3>
               </button>
               <div className="lab-supervisor">
-                {lab.lecturer_name} · {facultyHint}
+                {lab.lecturer_name}
               </div>
             </div>
           </div>
@@ -271,7 +251,7 @@ export function LabCard({
               title="Điểm gợi ý tương đối dựa trên hồ sơ"
             >
               <Sparkles size={12} />
-              <span>{score}% PHÙ HỢP</span>
+              <span>{score}</span>
             </span>
             {onSave && (
               <button
@@ -290,14 +270,14 @@ export function LabCard({
         <div className="lab-topic-row">
           <Tags values={lab.topics} limit={3} variant="topic" />
           <span className="open-pill">
-            {lab.is_open ? "Đang tuyển thành viên" : "Tạm ngừng tuyển"}
+            {lab.is_open ? "Mở nhận hồ sơ trên LabLink" : "Đang đóng trên LabLink"}
           </span>
         </div>
 
         <p className="lab-summary">{lab.summary}</p>
 
         <div className="lab-skills-inline">
-          <span className="skills-label">Yêu cầu:</span>
+          <span className="skills-label">Kỹ năng tham khảo:</span>
           <Tags values={lab.skills} limit={4} variant="skill" />
         </div>
 
@@ -305,15 +285,15 @@ export function LabCard({
           <div className="lab-meta">
             <span>
               <MapPin size={14} />
-              {lab.location || "Tòa nhà E, UIT"}
+              {lab.location || "Chưa cập nhật địa điểm"}
             </span>
             <span>
               <Users size={14} />
-              {lab.capacity} vị trí tuyển
+              {lab.capacity} chỉ tiêu
             </span>
             <span>
               <Star size={14} />
-              GPA tối thiểu {lab.min_gpa.toFixed(1)}
+              GPA cấu hình {lab.min_gpa.toFixed(1)}
             </span>
           </div>
           <div className="lab-card-actions">
@@ -341,7 +321,7 @@ export function LabCard({
           </div>
           <div className="lecturer-text-stack">
             <div className="lecturer-name">{lab.lecturer_name}</div>
-            <div className="lecturer-dept">{facultyHint}</div>
+            <div className="lecturer-dept">LabLink · UIT</div>
           </div>
         </div>
         {onSave && (
@@ -362,9 +342,9 @@ export function LabCard({
           className="match-pill"
           title="Điểm gợi ý tương đối, không phải xác suất trúng tuyển"
         >
-          {score}% PHÙ HỢP
+          {score}
         </span>
-        <span className="match-context-tag">{rightHint}</span>
+        <span className="match-context-tag">{lab.is_open ? "Mở nhận hồ sơ trên LabLink" : "Đang đóng trên LabLink"}</span>
       </div>
 
       <button type="button" className="card-title" onClick={onOpen}>
@@ -378,17 +358,17 @@ export function LabCard({
       <p className="lab-summary">{lab.summary}</p>
 
       <div className="lab-skills-block">
-        <div className="skills-block-label">KỸ NĂNG TÌM KIẾM:</div>
+        <div className="skills-block-label">KỸ NĂNG THAM KHẢO:</div>
         <Tags values={lab.skills} limit={4} variant="skill" />
       </div>
 
       <div className="lab-meta">
         <span className="meta-location">
           <MapPin size={13} />
-          <span>{lab.location || "Tòa nhà E, UIT"}</span>
+          <span>{lab.location || "Chưa cập nhật địa điểm"}</span>
         </span>
         <span className="meta-right">
-          <strong>{lab.capacity} vị trí</strong> · GPA ≥ {lab.min_gpa.toFixed(1)}
+          <strong>{lab.capacity} chỉ tiêu</strong> · GPA cấu hình {lab.min_gpa.toFixed(1)}
         </span>
       </div>
 
@@ -402,4 +382,116 @@ export function LabCard({
       </div>
     </article>
   );
+}
+export function Skeleton({
+  className = "",
+  width,
+  height,
+  borderRadius,
+  style,
+}: {
+  className?: string;
+  width?: string | number;
+  height?: string | number;
+  borderRadius?: string | number;
+  style?: CSSProperties;
+}) {
+  return (
+    <div
+      className={`skeleton ${className}`}
+      style={{
+        width: typeof width === "number" ? `${width}px` : width,
+        height: typeof height === "number" ? `${height}px` : height,
+        borderRadius:
+          typeof borderRadius === "number" ? `${borderRadius}px` : borderRadius,
+        ...style,
+      }}
+      aria-hidden="true"
+    />
+  );
+}
+
+export function StatSkeleton() {
+  return (
+    <div className="stat-card skeleton-stat" aria-hidden="true">
+      <div className="stat-top">
+        <Skeleton width="60%" height={14} />
+        <Skeleton width={32} height={32} borderRadius="50%" />
+      </div>
+      <Skeleton width="40%" height={32} style={{ margin: "8px 0" }} />
+      <Skeleton width="75%" height={12} />
+    </div>
+  );
+}
+
+export function LabCardSkeleton({ index = 0 }: { index?: number }) {
+  return (
+    <article
+      className="lab-card skeleton-card"
+      style={{ animationDelay: `${index * 45}ms` }}
+      aria-hidden="true"
+    >
+      <div className="lab-card-top">
+        <Skeleton width={44} height={44} borderRadius={12} />
+        <Skeleton width={28} height={28} borderRadius="50%" />
+      </div>
+      <Skeleton width="35%" height={12} style={{ marginBottom: "8px" }} />
+      <Skeleton width="85%" height={22} style={{ marginBottom: "6px" }} />
+      <Skeleton width="45%" height={14} style={{ marginBottom: "12px" }} />
+      <Skeleton width="100%" height={38} style={{ marginBottom: "14px" }} />
+      <div style={{ display: "flex", gap: "6px", marginBottom: "14px" }}>
+        <Skeleton width={60} height={24} borderRadius={12} />
+        <Skeleton width={70} height={24} borderRadius={12} />
+        <Skeleton width={50} height={24} borderRadius={12} />
+      </div>
+      <div className="lab-meta">
+        <Skeleton width="40%" height={14} />
+        <Skeleton width="30%" height={14} />
+      </div>
+      <div className="lab-card-footer" style={{ marginTop: "16px" }}>
+        <Skeleton width="45%" height={16} />
+        <Skeleton width="30%" height={16} />
+      </div>
+    </article>
+  );
+}
+
+export function TableRowSkeleton({ columns = 4 }: { columns?: number }) {
+  return (
+    <tr className="skeleton-row" aria-hidden="true">
+      {Array.from({ length: columns }).map((_, i) => (
+        <td key={i}>
+          <Skeleton
+            width={i === 0 ? "80%" : i === 1 ? "50%" : i === 2 ? "60%" : "24px"}
+            height={16}
+          />
+        </td>
+      ))}
+    </tr>
+  );
+}
+
+export function CandidateCardSkeleton() {
+  return (
+    <article className="candidate-card skeleton-card" aria-hidden="true">
+      <div className="candidate-top">
+        <Skeleton width={36} height={36} borderRadius="50%" />
+        <Skeleton width={16} height={16} />
+      </div>
+      <Skeleton width="70%" height={18} style={{ margin: "8px 0 4px" }} />
+      <Skeleton width="50%" height={13} style={{ marginBottom: "10px" }} />
+      <div style={{ display: "flex", gap: "4px", marginBottom: "10px" }}>
+        <Skeleton width={50} height={20} borderRadius={10} />
+        <Skeleton width={60} height={20} borderRadius={10} />
+      </div>
+      <div className="candidate-footer">
+        <Skeleton width="35%" height={14} />
+        <Skeleton width="30%" height={14} />
+      </div>
+    </article>
+  );
+}
+
+export function RetryBanner({ error, onRetry }: { error: string; onRetry: () => void }) {
+  return <Notice error><span>{error}</span><button type="button" className="text-button" onClick={onRetry}>Thử lại</button></Notice>;
 }

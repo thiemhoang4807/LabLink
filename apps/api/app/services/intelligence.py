@@ -241,6 +241,58 @@ def cosine(left: list[float], right: list[float]) -> float:
     return sum(a * b for a, b in zip(left, right)) / denom if denom else 0.0
 
 
+def _display_skills(canonical_items: list[str] | set[str], original_sources: list[list[str] | None]) -> list[str]:
+    display_map: dict[str, str] = {}
+    for source in original_sources:
+        if not source:
+            continue
+        for raw in source:
+            if not isinstance(raw, str) or not raw.strip():
+                continue
+            cleaned = raw.strip()
+            for c in canonical_skills([cleaned]):
+                if c in SKILLS:
+                    display_map[c] = c
+                elif c not in display_map:
+                    display_map[c] = cleaned
+
+    formatted: list[str] = []
+    for c in sorted(canonical_items):
+        if c in display_map:
+            formatted.append(display_map[c])
+        elif c in SKILLS:
+            formatted.append(c)
+        else:
+            formatted.append(c.title() if c.islower() else c)
+    return formatted
+
+
+def _display_topics(canonical_items: list[str] | set[str], original_sources: list[list[str] | None]) -> list[str]:
+    display_map: dict[str, str] = {}
+    for source in original_sources:
+        if not source:
+            continue
+        for raw in source:
+            if not isinstance(raw, str) or not raw.strip():
+                continue
+            cleaned = raw.strip()
+            for c in canonical_topics([cleaned]):
+                if c in TOPICS:
+                    display_map[c] = c
+                elif c not in display_map:
+                    display_map[c] = cleaned
+
+    formatted: list[str] = []
+    for c in sorted(canonical_items):
+        if c in display_map:
+            formatted.append(display_map[c])
+        elif c in TOPICS:
+            formatted.append(c)
+        else:
+            formatted.append(c.title() if c.islower() else c)
+    return formatted
+
+
 def profile_lab_match(student: User, lab: Lab) -> dict:
     student_skills, needed = canonical_skills(student.skills), canonical_skills(lab.skills)
     shared_skills = sorted(student_skills.intersection(needed))
@@ -252,18 +304,23 @@ def profile_lab_match(student: User, lab: Lab) -> dict:
     eligible_gpa = student.gpa is not None and student.gpa >= lab.min_gpa
     reasons = []
     gaps = []
-    if shared_topics:
-        reasons.append("Cùng hướng nghiên cứu: " + ", ".join(shared_topics))
-    if shared_skills:
-        reasons.append("Kỹ năng phù hợp: " + ", ".join(shared_skills))
+
+    shared_topic_labels = _display_topics(shared_topics, [student.interests, lab.topics])
+    shared_skill_labels = _display_skills(shared_skills, [student.skills, lab.skills])
+    missing_labels = _display_skills(missing, [lab.skills, student.skills])
+
+    if shared_topic_labels:
+        reasons.append("Cùng hướng nghiên cứu: " + ", ".join(shared_topic_labels))
+    if shared_skill_labels:
+        reasons.append("Kỹ năng phù hợp: " + ", ".join(shared_skill_labels))
     if eligible_gpa:
         reasons.append(f"GPA {student.gpa:g}/4 đạt mức tối thiểu {lab.min_gpa:g}/4")
     elif student.gpa is None:
         gaps.append("Chưa khai báo GPA; chưa xác định điều kiện học lực")
     else:
         gaps.append(f"GPA {student.gpa:g}/4 thấp hơn mức tối thiểu {lab.min_gpa:g}/4")
-    if missing:
-        gaps.append("Cần bổ sung: " + ", ".join(missing))
+    if missing_labels:
+        gaps.append("Cần bổ sung: " + ", ".join(missing_labels))
     if not shared_topics:
         gaps.append("Chưa có hướng nghiên cứu trùng khớp")
     score = round(100 * (0.50 * topic_score + 0.35 * skill_score + 0.15 * eligible_gpa))

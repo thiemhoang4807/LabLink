@@ -1,11 +1,11 @@
 # Phạm vi kiểm chứng bản đầu
 
-Ghi nhận cập nhật **16/10/2026**. Đây là kết quả trên môi trường phát triển, không phải chứng nhận vận hành production hoặc benchmark hiệu quả tuyển chọn.
+Ghi nhận ban đầu **16/10/2026**; pytest, typecheck và production build được chạy lại **16/11/2026** sau tích hợp UI/dữ liệu. Đây là kết quả trên môi trường phát triển, không phải chứng nhận vận hành production hoặc benchmark hiệu quả tuyển chọn.
 
 | Kiểm tra | Kết quả/phạm vi |
 |---|---|
-| Backend | 45 kiểm thử pytest đạt; chạy bằng SQLite và fixture cục bộ |
-| Frontend | TypeScript typecheck và Vite production build đạt |
+| Backend | 46 kiểm thử pytest đạt; chạy bằng SQLite và fixture cục bộ |
+| Frontend | TypeScript typecheck và Vite production build đạt (16/11/2026) |
 | Trình duyệt smoke | 11 bước đạt, không có uncaught JavaScript error; viewport 390 px không tràn ngang |
 | E2E chức năng | 13 bước đạt bằng Edge headless trên Windows, runner thoát exit 0 và cleanup không lỗi; kiểm tra luồng tuyển, upload/xóa CV giữ nháp, thẻ điểm 1%, session hết hạn và đăng xuất hai vai (giảng viên ở viewport 390×620) |
 | Tài liệu/script | Link Markdown local hợp lệ; `node --check scripts/dev.mjs` và `git diff --check` đạt |

@@ -5,7 +5,9 @@ export interface DocumentRecord {
   filename: string;
   original_name?: string;
   kind: "cv" | "transcript";
+  size_bytes?: number;
   created_at?: string;
+  download_url?: string;
 }
 
 export interface User {
@@ -27,10 +29,14 @@ export interface User {
 
 export interface Publication {
   id: number;
+  lab_id?: number;
   title: string;
   abstract?: string;
   url?: string;
-  year?: number;
+  year?: number | null;
+  source?: string;
+  topics?: string[];
+  keywords?: string[];
   source_url?: string;
 }
 
@@ -61,6 +67,16 @@ export type ApplicationStatus =
   | "rejected"
   | "withdrawn";
 
+export interface ApplicationEvent {
+  id?: number;
+  from_status?: string | null;
+  to_status?: string;
+  status?: string;
+  actor_id?: number;
+  note?: string;
+  created_at?: string;
+}
+
 export interface Application {
   id: number;
   lab_id: number;
@@ -75,13 +91,7 @@ export interface Application {
   status: ApplicationStatus;
   created_at: string;
   updated_at: string;
-  history?: {
-    from_status?: string;
-    to_status?: string;
-    status?: string;
-    note?: string;
-    created_at?: string;
-  }[];
+  history?: ApplicationEvent[];
   documents?: DocumentRecord[];
 }
 
@@ -119,9 +129,27 @@ export interface ImportPreview {
   publications: {
     title: string;
     abstract?: string;
-    year?: number;
+    year?: number | null;
     url?: string;
   }[];
   source_url: string;
   warning?: string;
+}
+
+export interface DashboardMetrics {
+  role: Role;
+  total_applications: number;
+  open_labs: number;
+  owned_labs: number;
+  by_status: Record<ApplicationStatus, number>;
+  pending: number;
+  interviews: number;
+  accepted: number;
+}
+
+export interface HealthResponse {
+  status: string;
+  env: string;
+  database: string;
+  ai_mode: string;
 }

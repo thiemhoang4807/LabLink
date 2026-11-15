@@ -1,6 +1,6 @@
 # LabLink — SEApp 2026
 
-Nền tảng kết nối sinh viên với giảng viên/phòng lab: hồ sơ nghiên cứu, CV và bảng điểm, tìm kiếm có giải thích, chatbot truy xuất dữ liệu và pipeline tuyển chọn. Monorepo dành cho nhóm 3 người, có thể chạy local với dữ liệu giả lập.
+Nền tảng kết nối sinh viên với giảng viên/phòng lab: hồ sơ nghiên cứu, CV và bảng điểm, tìm kiếm có giải thích, chatbot truy xuất dữ liệu và pipeline tuyển chọn. Monorepo dành cho nhóm 3 người, có thể chạy local với danh bạ nhóm nghiên cứu UIT và hồ sơ tuyển dụng giả lập.
 
 ## Công nghệ và phạm vi
 
@@ -64,7 +64,17 @@ npm run dev:web
 | Sinh viên | `student@lablink.demo` | `Demo@2026!` |
 | Giảng viên | `lecturer@lablink.demo` | `Demo@2026!` |
 
-Tất cả tên người, lab và công trình trong seed đều phục vụ minh họa; không phải hồ sơ thật hoặc xác nhận của nhà trường. Không dùng tài khoản demo cho hệ thống public.
+Danh sách tên nhóm, lĩnh vực nghiên cứu, trưởng nhóm và website được lấy từ [danh bạ KHCN UIT](https://khcn.uit.edu.vn/node/917), truy xuất ngày 15/11/2026. Kỹ năng, chủ đề phân loại, trạng thái đang mở, GPA và chỉ tiêu là cấu hình minh họa của LabLink, không phải thông báo tuyển chính thức. Hồ sơ sinh viên, tài khoản giảng viên và đơn ứng tuyển trong seed đều giả lập; tài khoản giảng viên demo không phải tài khoản của người được nêu trong danh bạ. Không dùng tài khoản demo cho hệ thống public.
+
+Các nhóm seed được mở dưới tài khoản demo cùng mật khẩu; email dùng `lecturer@lablink.demo`, `lecturer2@lablink.demo` hoặc `<slug>@lablink.demo` (slug nhóm), mật khẩu `Demo@2026!`.
+
+Nếu đang có đúng database demo cũ gồm 6 lab giả lập, hãy dừng API và chạy lệnh sau để tạo bản sao lưu rồi thay seed cũ bằng danh bạ 24 nhóm UIT cùng hồ sơ giả lập:
+
+```powershell
+.venv\Scripts\python.exe scripts/seed_uit_labs.py --replace-legacy-demo
+```
+
+Lệnh chỉ chạy trong `APP_ENV=development`, SQLite và xác nhận đúng cấu trúc seed cũ; mọi database khác được giữ nguyên. Bản sao lưu đặt cạnh file database với hậu tố `.before-uit-<timestamp>.db`.
 
 1. Đăng nhập sinh viên, xem/sửa hồ sơ, bổ sung kỹ năng và hướng nghiên cứu.
 2. Tìm lab, xem tiêu chí, đọc lý do phù hợp; tải CV/bảng điểm PDF của dữ liệu giả lập.
@@ -120,7 +130,7 @@ Push-Location apps/api
 Pop-Location
 ```
 
-Đã chạy **45 kiểm thử backend**, typecheck và build frontend thành công. E2E độc lập bằng Edge headless trên Windows kiểm tra luồng ứng tuyển, bảo toàn nháp khi upload/xóa CV, điểm matching 1%, pipeline, hết hạn session và đăng xuất cho cả hai vai; runner thoát exit 0, không có lỗi JavaScript hoặc request ra ngoài. Phạm vi, giới hạn và cách tái lập: [docs/VALIDATION.md](./docs/VALIDATION.md). CI được cấu hình chạy lại build/typecheck và pytest, không cần secret.
+Đã chạy **46 kiểm thử backend**, typecheck và build frontend thành công. E2E độc lập bằng Edge headless trên Windows kiểm tra luồng ứng tuyển, bảo toàn nháp khi upload/xóa CV, điểm matching 1%, pipeline, hết hạn session và đăng xuất cho cả hai vai; runner thoát exit 0, không có lỗi JavaScript hoặc request ra ngoài. Phạm vi, giới hạn và cách tái lập: [docs/VALIDATION.md](./docs/VALIDATION.md). CI được cấu hình chạy lại build/typecheck và pytest, không cần secret.
 
 Chạy E2E bằng Playwright sau khi đã cài dependencies và `.venv`:
 

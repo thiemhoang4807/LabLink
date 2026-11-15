@@ -38,7 +38,7 @@ import {
   Lightbulb,
 } from "lucide-react";
 import { api, json, errorMessage, ApiError } from "./api";
-import type { User, Lab, Application, Match } from "./types";
+import type { User, Lab, Application, Match, DashboardMetrics } from "./types";
 import {
   Spinner,
   initials,
@@ -59,6 +59,9 @@ interface AppData {
   labs: Lab[];
   applications: Application[];
   matches: Match[];
+  metrics: DashboardMetrics | null;
+  loading: boolean;
+  dataError: string;
   refresh: () => Promise<void>;
   notify: (message: string, error?: boolean) => void;
   favorites: number[];
@@ -77,7 +80,10 @@ export function App() {
   } | null>(null);
   const [labs, setLabs] = useState<Lab[]>([]),
     [applications, setApplications] = useState<Application[]>([]),
-    [matches, setMatches] = useState<Match[]>([]);
+    [matches, setMatches] = useState<Match[]>([]),
+    [metrics, setMetrics] = useState<DashboardMetrics | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [dataError, setDataError] = useState("");
   const [favorites, setFavorites] = useState<number[]>([]);
   const sessionVersion = useRef(0);
 
@@ -111,21 +117,36 @@ export function App() {
 
   const refresh = useCallback(async () => {
     const version = sessionVersion.current;
-    const [u, l, a] = await Promise.all([
-      api<User>("/profile"),
-      api<Lab[]>("/labs"),
-      api<Application[]>("/applications"),
-    ]);
-    if (version !== sessionVersion.current) return;
-    setUser(u);
-    setLabs(l);
-    setApplications(a);
-    if (u.role === "student") {
-      try {
-        const result = await api<Match[]>("/ai/matches");
-        if (version === sessionVersion.current) setMatches(result);
-      } catch {
-        if (version === sessionVersion.current) setMatches([]);
+    setLoading(true);
+    setDataError("");
+    try {
+      const [u, l, a, m] = await Promise.all([
+        api<User>("/profile"),
+        api<Lab[]>("/labs"),
+        api<Application[]>("/applications"),
+        api<DashboardMetrics>("/dashboard").catch(() => null),
+      ]);
+      if (version !== sessionVersion.current) return;
+      setUser(u);
+      setLabs(l);
+      setApplications(a);
+      setMetrics(m);
+      if (u.role === "student") {
+        try {
+          const result = await api<Match[]>("/ai/matches");
+          if (version === sessionVersion.current) setMatches(result);
+        } catch {
+          if (version === sessionVersion.current) setMatches([]);
+        }
+      }
+    } catch (e) {
+      if (version === sessionVersion.current) {
+        setDataError(errorMessage(e));
+      }
+      throw e;
+    } finally {
+      if (version === sessionVersion.current) {
+        setLoading(false);
       }
     }
   }, []);
@@ -137,7 +158,10 @@ export function App() {
       setLabs([]);
       setApplications([]);
       setMatches([]);
+      setMetrics(null);
       setFavorites([]);
+      setDataError("");
+      setLoading(false);
     };
     window.addEventListener("lablink:unauthorized", expired);
     return () => window.removeEventListener("lablink:unauthorized", expired);
@@ -188,6 +212,9 @@ export function App() {
       setLabs([]);
       setApplications([]);
       setMatches([]);
+      setMetrics(null);
+      setDataError("");
+      setLoading(false);
       setFavorites([]);
     }
   };
@@ -213,6 +240,9 @@ export function App() {
             labs,
             applications,
             matches,
+            metrics,
+            loading,
+            dataError,
             refresh,
             notify,
             favorites,
@@ -565,7 +595,7 @@ function Shell({
               <span>Cơ hội nghiên cứu UIT</span>
             </div>
             <p>
-              Hiện có {openLabsCount} phòng lab tại UIT đang mở đăng ký học kỳ này.
+              Hiện có {openLabsCount} phòng lab đang mở nhận hồ sơ trong ứng dụng.
             </p>
           </div>
           <div className="sidebar-user-row">
@@ -622,6 +652,7 @@ function Shell({
               <Bell size={19} />
               {applications.length > 0 && <span className="notif-dot" />}
             </button>
+            <button className="header-logout" onClick={onLogout} aria-label="Đăng xuất"><LogOut size={16} /><span>Đăng xuất</span></button>
             <span className="role-pill-top">
               {user.role === "student" ? "SINH VIÊN" : "GIẢNG VIÊN"}
             </span>

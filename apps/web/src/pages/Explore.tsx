@@ -18,7 +18,7 @@ import {
 import { useApp } from "../App";
 import { api, json, errorMessage } from "../api";
 import type { Lab } from "../types";
-import { LabCard, Modal, Tags, Notice, Empty, Spinner } from "../components/ui";
+import { LabCard, Modal, Tags, Notice, Empty, Spinner, LabCardSkeleton, RetryBanner } from "../components/ui";
 
 export function Explore() {
   const {
@@ -30,6 +30,8 @@ export function Explore() {
     applications,
     refresh,
     notify,
+    loading: appLoading,
+    dataError,
   } = useApp();
   const [params, setParams] = useSearchParams();
   const [search, setSearch] = useState(""),
@@ -126,8 +128,13 @@ export function Explore() {
         a.lab_id === detail.id && !["withdrawn", "rejected"].includes(a.status),
     );
 
+  if (appLoading && !labs.length) {
+    return <div className="page" role="status" aria-label="Đang tải dữ liệu"><LabCardSkeleton /><LabCardSkeleton /><span>Đang tải dữ liệu…</span></div>;
+  }
+
   return (
     <div className="page explore-page">
+      {dataError && <RetryBanner error={dataError} onRetry={() => { void refresh().catch(() => {}); }} />}
       <section className="explore-hero-banner">
         <div className="explore-hero-copy">
           <div className="banner-label">
@@ -138,9 +145,9 @@ export function Explore() {
             Khám phá phòng lab<span className="heading-dot">.</span>
           </h1>
           <p>
-            Các nhóm nghiên cứu và phòng thí nghiệm tại Trường Đại học Công nghệ
-            Thông tin (UIT) - ĐHQG-HCM đang tìm kiếm cộng sự tài năng. Tìm kiếm
-            theo kỹ năng, chủ đề hoặc nhờ AI gợi ý.
+            Danh bạ nhóm nghiên cứu tại Trường Đại học Công nghệ Thông tin (UIT) -
+            ĐHQG-HCM giúp bạn khám phá theo hướng nghiên cứu, kỹ năng gợi ý hoặc
+            nhờ trợ lý AI đối sánh hồ sơ.
           </p>
         </div>
         <Link className="explore-ai-btn" to="/assistant">
@@ -149,6 +156,13 @@ export function Explore() {
           <ArrowRight size={16} />
         </Link>
       </section>
+
+      <div className="catalogue-note" role="note">
+        <strong>Dữ liệu tuyển dụng là giả lập.</strong> Tên nhóm, lĩnh vực, trưởng nhóm và
+        website lấy từ <a href="https://khcn.uit.edu.vn/node/917" target="_blank" rel="noreferrer">danh bạ KHCN UIT</a>;
+        kỹ năng là gợi ý của dự án. Trạng thái nhận hồ sơ, chỉ tiêu và GPA trên LabLink chỉ là cấu hình demo,
+        chưa phải thông báo tuyển chính thức của các nhóm.
+      </div>
 
       {/* Thanh Tìm Kiếm (Đã bỏ nút Bộ lọc nâng cao) */}
       <div className="explore-search-bar">
@@ -197,7 +211,7 @@ export function Explore() {
               checked={openOnly}
               onChange={(e) => setOpenOnly(e.target.checked)}
             />
-            <span>Chỉ hiện lab đang tuyển</span>
+          <span>Chỉ hiện lab đang mở trên LabLink</span>
           </label>
           <button
             type="button"
@@ -217,7 +231,7 @@ export function Explore() {
             >
               <option value="match">Độ phù hợp cao nhất</option>
               <option value="name">Tên A–Z</option>
-              <option value="gpa">GPA yêu cầu tăng dần</option>
+              <option value="gpa">GPA cấu hình tăng dần</option>
             </select>
           </div>
         </div>
@@ -308,9 +322,9 @@ export function Explore() {
                       </span>
                       <span>
                         <Users size={15} />
-                        {detail.capacity} vị trí
+                        {detail.capacity} chỉ tiêu
                       </span>
-                      <span>GPA tối thiểu {detail.min_gpa.toFixed(1)}/4.0</span>
+                      <span>GPA cấu hình {detail.min_gpa.toFixed(1)}/4.0</span>
                     </div>
                   </div>
                 </div>
@@ -322,7 +336,7 @@ export function Explore() {
                     </p>
                   </section>
                   <section>
-                    <h3>Kỹ năng phù hợp</h3>
+                    <h3>Kỹ năng tham khảo</h3>
                     <Tags values={detail.skills} variant="skill" />
                   </section>
                   {match && (

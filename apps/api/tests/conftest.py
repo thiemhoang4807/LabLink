@@ -9,7 +9,7 @@ from sqlalchemy import create_engine, event
 from sqlalchemy.orm import sessionmaker
 
 from app.database import Base, get_db
-from app.seed import seed_demo
+from seed_fixtures import seed_test_fixtures
 
 
 @pytest.fixture
@@ -23,7 +23,7 @@ def session_factory(tmp_path):
     Base.metadata.create_all(engine)
     factory = sessionmaker(bind=engine, expire_on_commit=False)
     with factory() as session:
-        seed_demo(session)
+        seed_test_fixtures(session)
     yield factory
     engine.dispose()
 

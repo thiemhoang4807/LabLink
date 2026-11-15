@@ -77,6 +77,8 @@ Token ngẫu nhiên nằm trong cookie HttpOnly. Logout xóa session; phiên h�
 
 Bản đầu một giảng viên sở hữu nhiều lab; một lab có một chủ sở hữu. Tuyển dụng gắn trực tiếp lab, chưa tách nhiều đợt/vị trí. Nếu chạy nhiều năm, thêm `recruitment_rounds` có deadline, số lượng và tiêu chí, rồi gắn application vào round.
 
+Seed development có 24 nhóm theo [danh bạ KHCN UIT](https://khcn.uit.edu.vn/node/917). Tên nhóm, lĩnh vực, trưởng nhóm và website là dữ liệu danh bạ; tag kỹ năng/chủ đề là gợi ý của dự án. `min_gpa`, `capacity` và `is_open` trong seed chỉ là giá trị minh họa, chưa được các nhóm xác nhận. Tài khoản sở hữu lab là tài khoản demo tách biệt; trường `owner_id` không biểu thị quan hệ xác nhận của người trưởng nhóm được dẫn trong mô tả.
+
 ## `publications`
 
 | Cột | Kiểu | Ràng buộc/mục đích |

@@ -38,6 +38,8 @@ import {
   dateLabel,
   initials,
   statusLabel,
+  CandidateCardSkeleton,
+  RetryBanner,
 } from "../components/ui";
 
 const columns: ApplicationStatus[] = [
@@ -45,6 +47,8 @@ const columns: ApplicationStatus[] = [
   "reviewing",
   "interview",
   "accepted",
+  "rejected",
+  "withdrawn",
 ];
 
 const transitions: Record<ApplicationStatus, ApplicationStatus[]> = {
@@ -81,7 +85,7 @@ const summaryMeta: Record<
   },
   accepted: {
     title: "Đã chấp nhận",
-    sub: "Chính thức gia nhập Lab tại UIT",
+    sub: "Hồ sơ của bạn đã được chấp nhận trên LabLink",
     tone: "emerald",
   },
   rejected: {
@@ -106,7 +110,7 @@ const columnTitles: Record<ApplicationStatus, string> = {
 };
 
 export function Applications() {
-  const { user, applications, labs, refresh, notify } = useApp();
+  const { user, applications, labs, refresh, notify, loading, dataError } = useApp();
   const lecturer = user.role === "lecturer";
   const [selected, setSelected] = useState<number | null>(null),
     [labFilter, setLabFilter] = useState("all"),
@@ -210,8 +214,13 @@ export function Applications() {
     (personalPercent + proposalPercent + presentationPercent) / 3,
   );
 
+  if (loading && !applications.length) {
+    return <div className="page" role="status" aria-label="Đang tải dữ liệu"><CandidateCardSkeleton /><CandidateCardSkeleton /><span>Đang tải dữ liệu…</span></div>;
+  }
+
   return (
     <div className="page applications-page">
+      {dataError && <RetryBanner error={dataError} onRetry={() => { void refresh().catch(() => {}); }} />}
       <div className="page-heading">
         <div>
           <div className="eyebrow">MỖI KẾT NỐI, MỘT HÀNH TRÌNH • UIT</div>
@@ -399,7 +408,7 @@ export function Applications() {
                     const supervisorName = lecturer
                       ? a.student_name
                       : labObj?.lecturer_name || "Giảng viên UIT";
-                    const attachedDoc = a.documents?.[0] || userDocs[0];
+                    const attachedDoc = a.documents?.[0];
 
                     return (
                       <article
@@ -745,7 +754,7 @@ export function Applications() {
                 <Lightbulb size={18} />
               </span>
               <div className="tip-copy">
-                <strong>Mẹo phỏng vấn từ Cựu sinh viên NCKH UIT</strong>
+                <strong>Gợi ý chuẩn bị phỏng vấn</strong>
                 <p>
                   Nêu rõ các thử thách gặp phải trong đồ án môn học tại UIT và
                   cách bạn đã vượt qua bằng dữ liệu thực nghiệm.
@@ -761,7 +770,7 @@ export function Applications() {
             <div className="eyebrow">TỆP ĐÍNH KÈM</div>
             <h2>Hồ sơ năng lực (Portfolio)</h2>
             <p className="portfolio-sub">
-              Tài liệu được gửi tự động khi bạn nộp đơn xét duyệt vào các Lab.
+              Các tệp hiện tại sẽ được đính kèm khi nộp đơn mới. Tải tệp mới không thay đổi đơn đã nộp.
             </p>
 
             {userDocs.length > 0 ? (

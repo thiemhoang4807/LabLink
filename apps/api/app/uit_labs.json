@@ -1,0 +1,392 @@
+{
+  "source_url": "https://khcn.uit.edu.vn/node/917",
+  "retrieved_on": "2026-11-15",
+  "note": "Names, fields, supervisors and websites come from the UIT directory. Skill tags are project suggestions; capacity, GPA and recruitment state are demo settings, not official recruitment announcements.",
+  "groups": [
+    {
+      "id": "asic",
+      "name": "ASICLAB",
+      "field": "Thiết kế vi mạch ứng dụng đặc biệt",
+      "supervisor": "TS. Nguyễn Minh Sơn",
+      "website": "https://asic.uit.edu.vn/",
+      "source_url": "https://khcn.uit.edu.vn/node/917",
+      "skills_suggested": [
+        "Verilog",
+        "VHDL",
+        "FPGA",
+        "VLSI",
+        "SystemC"
+      ],
+      "demo_capacity": 5
+    },
+    {
+      "id": "b2dl",
+      "name": "Big Data and Deep Learning Lab",
+      "field": "Dữ liệu lớn và Học sâu",
+      "supervisor": "PGS.TS. Lê Đình Duy",
+      "website": "",
+      "source_url": "https://khcn.uit.edu.vn/node/917",
+      "skills_suggested": [
+        "Python",
+        "PyTorch",
+        "Apache Spark",
+        "Deep Learning",
+        "Hadoop"
+      ],
+      "demo_capacity": 6
+    },
+    {
+      "id": "ca",
+      "name": "Commutative Algebra",
+      "field": "Đại số giao hoán",
+      "supervisor": "PGS.TS. Nguyễn Minh Trí",
+      "website": "",
+      "source_url": "https://khcn.uit.edu.vn/node/917",
+      "skills_suggested": [
+        "Algebra",
+        "Cryptography",
+        "Singular",
+        "Macaulay2",
+        "Mathematics"
+      ],
+      "demo_capacity": 3
+    },
+    {
+      "id": "ceai",
+      "name": "Computer Engineering and Artificial Intelligent",
+      "field": "Kỹ thuật Máy tính và Trí tuệ Nhân tạo",
+      "supervisor": "PGS.TS. Vũ Đức Lung",
+      "website": "",
+      "source_url": "https://khcn.uit.edu.vn/node/917",
+      "skills_suggested": [
+        "C++",
+        "Python",
+        "Embedded AI",
+        "Robotics",
+        "TensorFlow"
+      ],
+      "demo_capacity": 4
+    },
+    {
+      "id": "crypto",
+      "name": "Post-quantum Cryptography",
+      "field": "Mật Mã hậu lượng tử",
+      "supervisor": "TS. Nguyễn Ngọc Ái Vân",
+      "website": "",
+      "source_url": "https://khcn.uit.edu.vn/node/917",
+      "skills_suggested": [
+        "Cryptography",
+        "Lattice-based",
+        "Quantum Security",
+        "Python",
+        "C++"
+      ],
+      "demo_capacity": 3
+    },
+    {
+      "id": "dc",
+      "name": "Data Chain",
+      "field": "Chuỗi dữ liệu",
+      "supervisor": "PGS.TS. Nguyễn Hoàng Tú Anh",
+      "website": "",
+      "source_url": "https://khcn.uit.edu.vn/node/917",
+      "skills_suggested": [
+        "Blockchain",
+        "Solidity",
+        "Smart Contracts",
+        "Web3",
+        "Distributed Systems"
+      ],
+      "demo_capacity": 4
+    },
+    {
+      "id": "iec",
+      "name": "Intelligent Edge Computing",
+      "field": "Tính toán cận biên thông minh",
+      "supervisor": "PGS.TS. Lê Kim Hùng",
+      "website": "https://iec-uit.com/",
+      "source_url": "https://khcn.uit.edu.vn/node/917",
+      "skills_suggested": [
+        "Edge Computing",
+        "Docker",
+        "Kubernetes",
+        "IoT",
+        "Linux"
+      ],
+      "demo_capacity": 4
+    },
+    {
+      "id": "keg",
+      "name": "Knowledge Engineering and Machine Learning",
+      "field": "Công nghệ tri thức và Máy học",
+      "supervisor": "PGS.TS. Nguyễn Đình Hiển",
+      "website": "https://mathsolve.edu.vn/",
+      "source_url": "https://khcn.uit.edu.vn/node/917",
+      "skills_suggested": [
+        "Python",
+        "Knowledge Graph",
+        "Machine Learning",
+        "Ontology",
+        "PyTorch"
+      ],
+      "demo_capacity": 4
+    },
+    {
+      "id": "nlpuit",
+      "name": "The UIT Natural Language Processing Group",
+      "field": "Nhóm Xử lý Ngôn ngữ Tự nhiên UIT",
+      "supervisor": "PGS.TS. Nguyễn Lưu Thùy Ngân",
+      "website": "https://sites.google.com/uit.edu.vn/uit-nlp/home",
+      "source_url": "https://khcn.uit.edu.vn/node/917",
+      "skills_suggested": [
+        "Python",
+        "PyTorch",
+        "Transformers",
+        "NLP",
+        "LLM",
+        "HuggingFace"
+      ],
+      "demo_capacity": 6
+    },
+    {
+      "id": "saoac",
+      "name": "Stochastic Analysis, Optimization and Control",
+      "field": "Giải tích ngẫu nhiên, tối ưu và điều khiển",
+      "supervisor": "PGS.TS. Cao Thanh Tình",
+      "website": "",
+      "source_url": "https://khcn.uit.edu.vn/node/917",
+      "skills_suggested": [
+        "Optimization",
+        "Stochastic Analysis",
+        "MATLAB",
+        "Python",
+        "Mathematics"
+      ],
+      "demo_capacity": 3
+    },
+    {
+      "id": "inseclab",
+      "name": "Information Security Lab",
+      "field": "PTN An Toàn Thông Tin",
+      "supervisor": "PGS.TS. Phạm Văn Hậu",
+      "website": "https://inseclab.uit.edu.vn/de-tai-nghien-cuu-attt/",
+      "source_url": "https://khcn.uit.edu.vn/node/917",
+      "skills_suggested": [
+        "Network Security",
+        "Penetration Testing",
+        "Digital Forensics",
+        "Malware Analysis",
+        "Linux"
+      ],
+      "demo_capacity": 5
+    },
+    {
+      "id": "islab-uit",
+      "name": "Information System Laboratory",
+      "field": "PTN Hệ Thống Thông Tin",
+      "supervisor": "TS. Nguyễn Thanh Bình",
+      "website": "https://islab.uit.edu.vn",
+      "source_url": "https://khcn.uit.edu.vn/node/917",
+      "skills_suggested": [
+        "SQL",
+        "Data Modeling",
+        "Business Intelligence",
+        "Enterprise Systems",
+        "Cloud"
+      ],
+      "demo_capacity": 4
+    },
+    {
+      "id": "ptnmmlab",
+      "name": "MMlabs",
+      "field": "PTN Truyền Thông & Đa Phương Tiện",
+      "supervisor": "TS. Nguyễn Vinh Tiệp",
+      "website": "https://mmlab.uit.edu.vn/",
+      "source_url": "https://khcn.uit.edu.vn/node/917",
+      "skills_suggested": [
+        "OpenCV",
+        "PyTorch",
+        "Computer Vision",
+        "Video Processing",
+        "AR/VR"
+      ],
+      "demo_capacity": 5
+    },
+    {
+      "id": "uitiot",
+      "name": "Internet of things, advanced wireless network technologies",
+      "field": "Internet vạn vật, mạng không dây thế hệ mới",
+      "supervisor": "PGS.TS. Lê Trung Quân",
+      "website": "http://iot.uit.edu.vn/",
+      "source_url": "https://khcn.uit.edu.vn/node/917",
+      "skills_suggested": [
+        "IoT",
+        "LoRaWAN",
+        "5G/6G",
+        "Embedded C",
+        "Wireless Protocols"
+      ],
+      "demo_capacity": 5
+    },
+    {
+      "id": "utrg",
+      "name": "UIT-Together",
+      "field": "UIT-Sát Cánh",
+      "supervisor": "PGS.TS. Nguyễn Tấn Trần Minh Khang",
+      "website": "",
+      "source_url": "https://khcn.uit.edu.vn/node/917",
+      "skills_suggested": [
+        "React",
+        "Node.js",
+        "EdTech",
+        "Full-Stack",
+        "Cloud Computing"
+      ],
+      "demo_capacity": 4
+    },
+    {
+      "id": "simul-mater",
+      "name": "Simulations of materials-semiconductor and tribological materials.",
+      "field": "Mô phỏng vật liệu - vật liệu bán dẫn và tribology",
+      "supervisor": "TS. Lê Văn Sáng",
+      "website": "",
+      "source_url": "https://khcn.uit.edu.vn/node/917",
+      "skills_suggested": [
+        "LAMMPS",
+        "VASP",
+        "Materials Science",
+        "Semiconductors",
+        "Python"
+      ],
+      "demo_capacity": 3
+    },
+    {
+      "id": "biomed",
+      "name": "Biomedical Systems",
+      "field": "Khoa học dữ liệu Y-Sinh",
+      "supervisor": "TS. Nguyễn Tất Bảo Thiện",
+      "website": "https://sites.google.com/view/ds-medlab/home",
+      "source_url": "https://khcn.uit.edu.vn/node/917",
+      "skills_suggested": [
+        "Bioinformatics",
+        "Medical AI",
+        "DICOM",
+        "PyTorch",
+        "Python"
+      ],
+      "demo_capacity": 4
+    },
+    {
+      "id": "ttlab",
+      "name": "The Things Lab",
+      "field": "Thiết kế phần cứng cho thiết bị không dây",
+      "supervisor": "PGS.TS. Trịnh Lê Huy",
+      "website": "https://ttlab.uit.edu.vn",
+      "source_url": "https://khcn.uit.edu.vn/node/917",
+      "skills_suggested": [
+        "PCB Design",
+        "Altium",
+        "RF Engineering",
+        "Embedded Hardware",
+        "Antenna"
+      ],
+      "demo_capacity": 4
+    },
+    {
+      "id": "std",
+      "name": "Spatial-Temporal Data",
+      "field": "Dữ liệu không gian, thời gian",
+      "supervisor": "TS. Nguyễn Gia Tuấn Anh",
+      "website": "",
+      "source_url": "https://khcn.uit.edu.vn/node/917",
+      "skills_suggested": [
+        "GIS",
+        "Spatial Data",
+        "GeoPandas",
+        "PostGIS",
+        "Python"
+      ],
+      "demo_capacity": 4
+    },
+    {
+      "id": "elo",
+      "name": "Evolutionary Learning & Optimization",
+      "field": "Tối ưu hóa & Học máy tiến hóa",
+      "supervisor": "TS. Lương Ngọc Hoàng",
+      "website": "https://sites.google.com/view/evolve-learn-optimize/",
+      "source_url": "https://khcn.uit.edu.vn/node/917",
+      "skills_suggested": [
+        "Genetic Algorithms",
+        "Optimization",
+        "Metaheuristics",
+        "Python",
+        "C++"
+      ],
+      "demo_capacity": 3
+    },
+    {
+      "id": "cvma",
+      "name": "Computer Vision and Multimedia Analysis",
+      "field": "Thị giác máy tính và Phân tích dữ liệu đa phương tiện",
+      "supervisor": "TS. Ngô Đức Thành",
+      "website": "http://core.uit.edu.vn",
+      "source_url": "https://khcn.uit.edu.vn/node/917",
+      "skills_suggested": [
+        "OpenCV",
+        "PyTorch",
+        "YOLO",
+        "Computer Vision",
+        "Deep Learning"
+      ],
+      "demo_capacity": 5
+    },
+    {
+      "id": "dair",
+      "name": "Data-Driven AI Research",
+      "field": "Trí tuệ nhân tạo và Khoa học dữ liệu",
+      "supervisor": "TS. Võ Nguyễn Lê Duy",
+      "website": "https://vonguyenleduy.github.io/research-group.html",
+      "source_url": "https://khcn.uit.edu.vn/node/917",
+      "skills_suggested": [
+        "Machine Learning",
+        "Data Mining",
+        "PyTorch",
+        "Python",
+        "Data Analytics"
+      ],
+      "demo_capacity": 5
+    },
+    {
+      "id": "itwin",
+      "name": "Intelligent Agents & Digital Twin Lab",
+      "field": "Tác tử AI thông minh và Bản sao số",
+      "supervisor": "TS. Nguyễn Tấn Hoàng Phước",
+      "website": "https://itwin.iseuit.com/",
+      "source_url": "https://khcn.uit.edu.vn/node/917",
+      "skills_suggested": [
+        "Digital Twin",
+        "Reinforcement Learning",
+        "Multi-Agent Systems",
+        "Simulation",
+        "Python"
+      ],
+      "demo_capacity": 4
+    },
+    {
+      "id": "aiseq",
+      "name": "Artificial Intelligence + Semiconductor + Quantum Laboratory",
+      "field": "Trí tuệ nhân tạo, vi mạch bán dẫn và lượng tử",
+      "supervisor": "TS. Vũ Tuấn Hải",
+      "website": "https://aiseqlab.github.io/",
+      "source_url": "https://khcn.uit.edu.vn/node/917",
+      "skills_suggested": [
+        "Quantum Computing",
+        "Semiconductors",
+        "Qiskit",
+        "AI Hardware",
+        "Python"
+      ],
+      "demo_capacity": 4
+    }
+  ]
+}

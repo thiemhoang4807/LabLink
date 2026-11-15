@@ -59,7 +59,7 @@ export function Profile() {
     setForm({
       name: user.name,
       bio: user.bio || "",
-      gpa: user.gpa?.toString() || "",
+      gpa: user.gpa != null ? String(user.gpa) : "",
       skills: (user.skills || []).join(", "),
       interests: (user.interests || []).join(", "),
       major: user.major || "",
@@ -132,7 +132,7 @@ export function Profile() {
         }),
       );
       await refresh();
-      notify("Đã lưu thay đổi hồ sơ vào hệ thống máy chủ nghiên cứu UIT.");
+      notify("Đã lưu hồ sơ.");
     } catch (e) {
       setError(errorMessage(e));
     } finally {
@@ -143,8 +143,8 @@ export function Profile() {
   const upload = async (file: File) => {
     setUploading(true);
     setError("");
-    if (file.size > 10 * 1024 * 1024) {
-      setError("Tài liệu cần nhỏ hơn hoặc bằng 10 MB.");
+    if (file.size > 5 * 1024 * 1024) {
+      setError("Tài liệu cần nhỏ hơn hoặc bằng 5 MiB.");
       setUploading(false);
       return;
     }
@@ -203,7 +203,7 @@ export function Profile() {
         user.role === "lecturer" ||
           (user.documents && user.documents.length > 0),
       ),
-      hint: "Tải lên CV hoặc Bảng điểm PDF minh chứng",
+      hint: "Tải lên CV hoặc bảng điểm PDF (thông tin do bạn cung cấp)",
     },
   ];
   const doneCount = completionChecks.filter((c) => c.done).length;
@@ -243,7 +243,7 @@ export function Profile() {
               <div className="profile-big-circle">
                 {initials(form.name || user.name)}
               </div>
-              <span className="avatar-verified-badge" title="Đã xác thực">
+              <span className="avatar-verified-badge" title="Thông tin tự khai">
                 <CheckCircle2 size={14} />
               </span>
             </div>
@@ -280,9 +280,9 @@ export function Profile() {
             <div className="profile-id-footer">
               <span className="id-verified-left">
                 <CheckCircle2 size={14} />
-                <span>Hệ thống xác thực</span>
+                <span>Thông tin tự khai</span>
               </span>
-              <strong>UIT ID</strong>
+              <strong>LabLink</strong>
             </div>
           </div>
 
@@ -293,14 +293,14 @@ export function Profile() {
             <h3>Bạn làm chủ hồ sơ của mình.</h3>
             <p>
               {user.role === "student"
-                ? "Giảng viên UIT chỉ xem được toàn bộ thông tin chi tiết và bảng điểm khi bạn chủ động nộp hồ sơ vào phòng lab của họ. Mọi dữ liệu nghiên cứu cá nhân đều được mã hóa và không bị công khai trên internet."
+                ? "Giảng viên UIT chỉ xem được toàn bộ thông tin chi tiết và bảng điểm khi bạn chủ động nộp hồ sơ vào phòng lab của họ. Tài liệu chỉ được chia sẻ theo quyền truy cập của đơn chưa rút."
                 : "Bạn chỉ có thể truy vấn hồ sơ của các sinh viên đã chủ động ứng tuyển vào phòng lab của mình tại UIT."}
             </p>
             <div className="security-card-foot">
               <span>
                 <Lock size={12} /> Bảo mật dữ liệu UIT
               </span>
-              <a href="#privacy" onClick={(e) => e.preventDefault()}>
+              <a href="#privacy">
                 Điều khoản & Bảo mật
               </a>
             </div>
@@ -332,8 +332,7 @@ export function Profile() {
                 <div>
                   <h2>Thông tin cá nhân & Học vấn</h2>
                   <p>
-                    Dữ liệu kết nối với cổng thông tin đào tạo Trường ĐH Công
-                    nghệ Thông tin
+                    Dữ liệu do bạn tự khai báo; chưa kết nối cổng thông tin đào tạo.
                   </p>
                 </div>
               </div>
@@ -388,7 +387,7 @@ export function Profile() {
                     onChange={(e) => field("year", e.target.value)}
                   >
                     <option value="">Chọn năm</option>
-                    {[1, 2, 3, 4, 5].map((y) => (
+                    {[1, 2, 3, 4, 5, 6, 7, 8].map((y) => (
                       <option value={y} key={y}>
                         Năm {y}
                       </option>
@@ -455,9 +454,10 @@ export function Profile() {
             <div className="bio-field-wrapper">
               <div className="bio-label-row">
                 <span>Giới thiệu bản thân & Định hướng (Research Bio)</span>
-                <small>{form.bio.length} / 500 ký tự</small>
+                <small>{form.bio.length} / 4000 ký tự</small>
               </div>
               <textarea
+                aria-label="Giới thiệu bản thân"
                 rows={3}
                 maxLength={4000}
                 value={form.bio}
@@ -474,8 +474,8 @@ export function Profile() {
                 <div>
                   <h2>Kỹ năng & Định hướng nghiên cứu</h2>
                   <p>
-                    Cơ sở để hệ thống đối sánh với tiêu chuẩn tuyển dụng của các
-                    phòng lab tại UIT
+                    Thông tin tự khai dùng để đối sánh với lĩnh vực nghiên cứu và
+                    các tiêu chí cấu hình trên LabLink
                   </p>
                 </div>
               </div>
@@ -487,7 +487,7 @@ export function Profile() {
                   KỸ NĂNG & CÔNG NGHỆ THÀNH THẠO ({skillList.length})
                 </span>
                 <span className="chip-verified-note">
-                  Được xác thực qua đồ án
+                  Kỹ năng tự khai
                 </span>
               </div>
 
@@ -593,7 +593,7 @@ export function Profile() {
               </div>
             </div>
 
-            <div className="profile-ai-consent-box">
+            <div id="privacy" className="profile-ai-consent-box">
               <div className="consent-top-row">
                 <label className="consent-check-label">
                   <input
@@ -622,10 +622,9 @@ export function Profile() {
                 <div className="section-header-left">
                   <span className="section-num-badge">03</span>
                   <div>
-                    <h2>CV & Bảng điểm chính thức</h2>
+                    <h2>CV & Bảng điểm</h2>
                     <p>
-                      Minh chứng năng lực học tập tại UIT (hỗ trợ PDF, tối đa 10
-                      MB)
+                      Tài liệu bạn cung cấp (PDF, tối đa 5 MB; LabLink chưa xác minh nội dung)
                     </p>
                   </div>
                 </div>
@@ -637,7 +636,7 @@ export function Profile() {
                   >
                     <option value="cv">Loại: CV cá nhân (PDF)</option>
                     <option value="transcript">
-                      Loại: Bảng điểm chính thức (PDF)
+                      Loại: Bảng điểm do bạn tải lên (PDF)
                     </option>
                   </select>
                 </div>
@@ -676,8 +675,7 @@ export function Profile() {
                   )}
                 </div>
                 <small>
-                  Phân loại tự động: CV cá nhân nghiên cứu học thuật hoặc Bảng
-                  điểm UIT (Max 10 MB)
+                  Chọn loại tài liệu trước khi tải: CV hoặc Bảng điểm (Max 5 MiB)
                 </small>
               </label>
 
@@ -700,7 +698,7 @@ export function Profile() {
                           <strong>{d.filename}</strong>
                           {d.kind === "cv" ? (
                             <span className="doc-verified-pill">
-                              <CheckCircle2 size={11} /> Đã xác thực
+                              <CheckCircle2 size={11} /> Đã tải lên
                             </span>
                           ) : (
                             <>
@@ -709,7 +707,7 @@ export function Profile() {
                                   GPA {Number(form.gpa).toFixed(2)}
                                 </span>
                               )}
-                              <span className="doc-stamp-pill">Mộc số UIT</span>
+                              <span className="doc-stamp-pill">Chưa xác minh</span>
                             </>
                           )}
                         </div>

@@ -6,6 +6,7 @@ Mục tiêu 5–7 phút: chứng minh một hồ sơ đi hết quy trình và gi
 
 - Chạy kiểm thử API, typecheck và build. Mở `/api/health`, kiểm tra `status: ok`.
 - Dùng dữ liệu giả lập. Tạo sẵn PDF CV/bảng điểm mẫu với chữ “DEMO — không phải hồ sơ thật”; không dùng CV thành viên.
+- Danh bạ 24 nhóm dùng thông tin công khai từ trang KHCN UIT; trạng thái mở đơn, GPA, chỉ tiêu và kỹ năng là dữ liệu demo của LabLink, không đại diện đợt tuyển thật. Tài khoản demo không phải tài khoản giảng viên UIT.
 - Kiểm tra tài khoản sinh viên/giảng viên và lab đang nhận; bảo đảm chưa có đơn active trùng lab muốn demo. Có thể tạo sinh viên demo mới thay vì xóa DB đang có dữ liệu cần giữ.
 - Xác nhận thời gian/thiết bị theo hướng dẫn ban tổ chức; tải sẵn video ngắn và ảnh chụp các bước làm backup.
 - Thử màn hình điện thoại, bàn phím, trạng thái rỗng và thông báo lỗi; kiểm tra chữ tiếng Việt và zoom projector.

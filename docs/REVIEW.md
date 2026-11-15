@@ -128,7 +128,7 @@ Trước sửa, Uvicorn không tin IP Nginx; rate limit có thể gom khách ph�
 
 ## Kiểm chứng lần rà soát này
 
-- Toàn bộ backend: **45 pytest đạt**, một cảnh báo deprecation từ Starlette TestClient; chạy bằng SQLite/fixture giả lập.
+- Toàn bộ backend: **46 pytest đạt**, một cảnh báo deprecation từ Starlette TestClient; chạy bằng SQLite/fixture giả lập (16/11/2026).
 - `npm run typecheck`, `npm run build`: đạt.
 - `npm run test:e2e`: **13 bước đạt**, exit 0, không lỗi JavaScript, không request ngoài, cleanup không lỗi; dùng database và file PDF giả lập riêng.
 - Hồi quy bao gồm GPA theo vai trò, parser OR/phủ định/khoảng/custom skill, prompt cá nhân hóa, lab sau bản ghi 500, điểm UI 1%, giữ draft khi upload/xóa, và logout cả hai vai.

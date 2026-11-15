@@ -25,9 +25,9 @@ import type { ChatReply } from "../types";
 import { initials, Notice } from "../components/ui";
 
 const modeLabels: Record<string, string> = {
-  local: "Truy xuất cục bộ · Vector + Từ khóa",
+  local: "Baseline từ khóa cục bộ · Vector băm",
   local_fallback: "Truy xuất cục bộ · Dịch vụ AI dự phòng",
-  openai: "Vector Match + OpenAI Academic Retrieval",
+  openai: "Embedding và xếp hạng AI ngoài",
   openai_embeddings: "OpenAI Embedding · Xếp hạng cục bộ",
 };
 
@@ -55,8 +55,7 @@ export function Assistant() {
   const [messages, setMessages] = useState<ChatMessage[]>([]),
     [input, setInput] = useState(""),
     [busy, setBusy] = useState(false),
-    [gpaFilter, setGpaFilter] = useState(false),
-    [apiPrompts, setApiPrompts] = useState<SuggestedPrompt[] | null>(null);
+    [gpaFilter, setGpaFilter] = useState(false);
 
   const bottom = useRef<HTMLDivElement>(null);
 
@@ -64,34 +63,7 @@ export function Assistant() {
     bottom.current?.scrollIntoView({ behavior: "smooth", block: "end" });
   }, [messages, busy]);
 
-  useEffect(() => {
-    let active = true;
-    api<{ prompts?: string[]; suggestions?: string[] } | string[]>(
-      "/ai/suggestions",
-    )
-      .then((res) => {
-        if (!active) return;
-        const rawList = Array.isArray(res)
-          ? res
-          : res.prompts || res.suggestions || [];
-        if (rawList.length > 0) {
-          setApiPrompts(
-            rawList.map((q) => ({
-              q,
-              meta: "Gợi ý trực tiếp từ hệ thống AI UIT",
-              type: "topic" as const,
-            })),
-          );
-        }
-      })
-      .catch(() => {});
-    return () => {
-      active = false;
-    };
-  }, [user.id]);
-
   const dynamicPrompts = useMemo<SuggestedPrompt[]>(() => {
-    if (apiPrompts && apiPrompts.length > 0) return apiPrompts;
 
     const list: SuggestedPrompt[] = [];
 
@@ -105,7 +77,7 @@ export function Assistant() {
           q: reqSkills
             ? `Tìm ứng viên có kỹ năng ${reqSkills} và GPA >= ${lab.min_gpa.toFixed(1)} phù hợp với ${lab.name}`
             : `Tìm sinh viên phù hợp với định hướng của ${lab.name}`,
-          meta: `${lab.name} • Yêu cầu GPA ≥ ${lab.min_gpa.toFixed(1)}`,
+          meta: `${lab.name} • GPA cấu hình ≥ ${lab.min_gpa.toFixed(1)}`,
           type: "lab",
         });
       });
@@ -131,8 +103,8 @@ export function Assistant() {
         list.push({
           q: `Đánh giá mức độ phù hợp của hồ sơ tôi với ${topLab.name}`,
           meta: topMatch
-            ? `${Math.round(topMatch.score)}% phù hợp • ${topLab.lecturer_name}`
-            : `${topLab.lecturer_name} • GPA ≥ ${topLab.min_gpa.toFixed(1)}`,
+            ? `Điểm gợi ý ${Math.round(topMatch.score)}/100 • ${topLab.lecturer_name}`
+            : `${topLab.lecturer_name} • GPA cấu hình ≥ ${topLab.min_gpa.toFixed(1)}`,
           type: "lab",
         });
       }
@@ -160,7 +132,7 @@ export function Assistant() {
           l.topics.includes(targetTopic),
         ).length;
         list.push({
-          q: `Phòng lab nào tại UIT đang mở tuyển hướng nghiên cứu ${targetTopic}?`,
+          q: `Phòng lab nào trên LabLink có hướng nghiên cứu ${targetTopic} và đang mở nhận hồ sơ?`,
           meta: `Có ${countLabWithTopic} phòng lab liên quan tại UIT`,
           type: "topic",
         });
@@ -168,7 +140,7 @@ export function Assistant() {
     }
 
     return list;
-  }, [apiPrompts, lecturer, labs, matches, applications.length, user]);
+  }, [lecturer, labs, matches, applications.length, user]);
 
   const nowTime = () =>
     new Date().toLocaleTimeString("en-US", {
@@ -249,7 +221,7 @@ export function Assistant() {
           <div>
             <div className="assistant-title-row">
               <h1>Trợ lý nghiên cứu AI</h1>
-              <span className="rag-version-pill">UIT ACADEMIC RAG V3.2</span>
+              <span className="rag-version-pill">TRUY XUẤT CÓ NGUỒN</span>
             </div>
             <p>
               Hỗ trợ đối sánh năng lực thực tế, định hướng đề tài & công bố bài
@@ -346,7 +318,7 @@ export function Assistant() {
                   <p className="welcome-question-line">
                     {lecturer
                       ? "Bạn muốn tìm kiếm ứng viên theo kỹ năng, GPA hay đối sánh hồ sơ trong các phòng lab của mình?"
-                      : "Bạn đang tìm kiếm phòng lab tại UIT có hướng nghiên cứu cụ thể nào, hay cần đánh giá tính phù hợp với đợt tuyển kỳ này?"}
+                      : "Bạn đang tìm nhóm nghiên cứu theo hướng nào, hay muốn xem hồ sơ của mình đối sánh ra sao?"}
                   </p>
                 </div>
                 <span className="chat-timestamp">
@@ -462,7 +434,7 @@ export function Assistant() {
                   </div>
                   <span className="chat-timestamp">
                     {m.role === "assistant"
-                      ? `${modeLabels[m.reply?.mode || "openai"] || "Truy xuất dữ liệu"} • ${m.time || ""}`
+                      ? `${modeLabels[m.reply?.mode || ""] || "Truy xuất dữ liệu"} • ${m.time || ""}`
                       : `Đã gửi • ${m.time || ""}`}
                   </span>
                 </div>
@@ -538,8 +510,7 @@ export function Assistant() {
             <div className="composer-verify-foot">
               <CheckCircle2 size={13} />
               <span>
-                Các khuyến nghị phòng lab được xác thực từ cơ sở dữ liệu các
-                nhóm nghiên cứu thuộc Trường ĐH Công nghệ Thông tin (UIT)
+                Gợi ý lấy từ dữ liệu được phép truy xuất; hãy kiểm tra nguồn và yêu cầu với giảng viên.
               </span>
             </div>
           </div>
@@ -581,7 +552,7 @@ export function Assistant() {
 
             <div className="context-group">
               <span className="context-label">
-                Kỹ năng kỹ thuật đã đối soát ({userSkills.length}):
+                Kỹ năng kỹ thuật tự khai ({userSkills.length}):
               </span>
               {userSkills.length > 0 ? (
                 <div className="context-tags">
@@ -671,17 +642,16 @@ export function Assistant() {
             </div>
 
             <p className="policy-desc">
-              LabLink cam kết mọi thông tin phòng lab, bài báo và cơ hội nghiên
-              cứu đều được trích xuất từ{" "}
-              <strong>hệ thống dữ liệu nghiên cứu thực tế của UIT</strong>.
+              Danh bạ nhóm nghiên cứu tham khảo dữ liệu công khai của UIT. Trạng thái
+              nhận hồ sơ, chỉ tiêu, GPA và kỹ năng gợi ý là dữ liệu demo; hãy xác nhận
+              trực tiếp với nhóm trước khi nộp hồ sơ.
             </p>
 
             <div className="policy-checks">
               <div>
                 <CheckCircle2 size={15} />
                 <span>
-                  Không bịa đặt thông tin giảng viên & đề tài (Zero
-                  Hallucination protocol)
+                  Chỉ dùng câu trả lời có nguồn dữ liệu truy xuất để đối chiếu
                 </span>
               </div>
               <div>
