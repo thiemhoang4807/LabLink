@@ -4,12 +4,27 @@ import {
   ArrowUpRight,
   ArrowRight,
   FileText,
-  GripVertical,
   Mail,
   Clock3,
   LoaderCircle,
   MessageSquareText,
   Layers3,
+  Search,
+  History,
+  PlusCircle,
+  Kanban,
+  ListFilter,
+  Download,
+  AlertCircle,
+  Video,
+  Gift,
+  Calendar,
+  Eye,
+  UploadCloud,
+  Lightbulb,
+  CheckCircle2,
+  MoreHorizontal,
+  Sparkles,
 } from "lucide-react";
 import { useApp } from "../App";
 import { api, json, errorMessage } from "../api";
@@ -31,6 +46,7 @@ const columns: ApplicationStatus[] = [
   "interview",
   "accepted",
 ];
+
 const transitions: Record<ApplicationStatus, ApplicationStatus[]> = {
   submitted: ["reviewing", "rejected"],
   reviewing: ["interview", "rejected"],
@@ -39,27 +55,94 @@ const transitions: Record<ApplicationStatus, ApplicationStatus[]> = {
   rejected: [],
   withdrawn: [],
 };
+
+const summaryMeta: Record<
+  ApplicationStatus,
+  {
+    title: string;
+    sub: string;
+    tone: string;
+  }
+> = {
+  submitted: {
+    title: "Hồ sơ đã nộp",
+    sub: "Đã gửi CV & Thư giới thiệu",
+    tone: "slate",
+  },
+  reviewing: {
+    title: "Đang duyệt CV",
+    sub: "Giảng viên đang xem xét hồ sơ",
+    tone: "amber",
+  },
+  interview: {
+    title: "Đang phỏng vấn",
+    sub: "Hẹn trao đổi chuyên môn trực tiếp",
+    tone: "indigo",
+  },
+  accepted: {
+    title: "Đã chấp nhận",
+    sub: "Chính thức gia nhập Lab tại UIT",
+    tone: "emerald",
+  },
+  rejected: {
+    title: "Chưa phù hợp",
+    sub: "Hồ sơ đã khép lại",
+    tone: "slate",
+  },
+  withdrawn: {
+    title: "Đã rút",
+    sub: "Bạn đã chủ động rút hồ sơ",
+    tone: "slate",
+  },
+};
+
+const columnTitles: Record<ApplicationStatus, string> = {
+  submitted: "Nộp hồ sơ",
+  reviewing: "Đang duyệt CV",
+  interview: "Phỏng vấn chuyên môn",
+  accepted: "Đã chấp nhận",
+  rejected: "Chưa phù hợp",
+  withdrawn: "Đã rút",
+};
+
 export function Applications() {
   const { user, applications, labs, refresh, notify } = useApp();
   const lecturer = user.role === "lecturer";
   const [selected, setSelected] = useState<number | null>(null),
     [labFilter, setLabFilter] = useState("all"),
-    [tab, setTab] = useState("active"),
+    [tab, setTab] = useState("all"),
+    [viewMode, setViewMode] = useState<"kanban" | "list">("kanban"),
+    [searchQuery, setSearchQuery] = useState(""),
     [busy, setBusy] = useState(false),
     [note, setNote] = useState(""),
     [error, setError] = useState(""),
     [dragOver, setDragOver] = useState("");
+
   const detail = applications.find((a) => a.id === selected);
+
   const scoped = applications.filter(
-    (a) => labFilter === "all" || a.lab_id === Number(labFilter),
-  );
-  const visible = scoped.filter(
     (a) =>
-      tab === "all" ||
-      (tab === "active"
-        ? !["rejected", "withdrawn"].includes(a.status)
-        : ["rejected", "withdrawn"].includes(a.status)),
+      (labFilter === "all" || a.lab_id === Number(labFilter)) &&
+      `${a.lab_name} ${a.student_name} ${a.cover_letter} ${a.student_skills.join(" ")}`
+        .toLocaleLowerCase("vi")
+        .includes(searchQuery.toLocaleLowerCase("vi")),
   );
+
+  const activeCount = scoped.filter(
+    (a) => !["rejected", "withdrawn", "accepted"].includes(a.status),
+  ).length;
+  const completedCount = scoped.filter((a) =>
+    ["accepted", "rejected", "withdrawn"].includes(a.status),
+  ).length;
+
+  const visible = scoped.filter((a) =>
+    tab === "all"
+      ? true
+      : tab === "active"
+        ? !["rejected", "withdrawn", "accepted"].includes(a.status)
+        : ["accepted", "rejected", "withdrawn"].includes(a.status),
+  );
+
   const changeStatus = async (
     application: Application,
     status: ApplicationStatus,
@@ -81,103 +164,211 @@ export function Applications() {
       setBusy(false);
     }
   };
+
   const openDetail = (a: Application) => {
     setSelected(a.id);
     setNote("");
     setError("");
   };
+
+  const userDocs = user.documents || [];
+  const hasCv = userDocs.some((d) => d.kind === "cv");
+  const hasTranscript = userDocs.some((d) => d.kind === "transcript");
+
+  const personalItems = [
+    user.gpa != null,
+    Boolean(user.bio?.trim()),
+    Boolean(user.website?.trim()),
+    hasCv || hasTranscript,
+  ];
+  const personalPercent = Math.round(
+    (personalItems.filter(Boolean).length / personalItems.length) * 100,
+  );
+
+  const proposalItems = [
+    Boolean(user.skills && user.skills.length > 0),
+    Boolean(user.interests && user.interests.length > 0),
+    applications.length > 0,
+  ];
+  const proposalPercent = Math.round(
+    (proposalItems.filter(Boolean).length / proposalItems.length) * 100,
+  );
+
+  const hasInterviewOrAccepted = applications.some((a) =>
+    ["interview", "accepted"].includes(a.status),
+  );
+  const presentationItems = [
+    hasCv,
+    applications.length > 0,
+    hasInterviewOrAccepted,
+  ];
+  const presentationPercent = Math.round(
+    (presentationItems.filter(Boolean).length / presentationItems.length) * 100,
+  );
+
+  const overallReadiness = Math.round(
+    (personalPercent + proposalPercent + presentationPercent) / 3,
+  );
+
   return (
     <div className="page applications-page">
       <div className="page-heading">
         <div>
-          <div className="eyebrow">MỖI KẾT NỐI, MỘT HÀNH TRÌNH</div>
+          <div className="eyebrow">MỖI KẾT NỐI, MỘT HÀNH TRÌNH • UIT</div>
           <h1>
             {lecturer ? "Bảng tuyển chọn" : "Hồ sơ ứng tuyển"}
             <span className="heading-dot">.</span>
           </h1>
           <p>
             {lecturer
-              ? "Xem hồ sơ, ghi chú và cùng ứng viên tiến đến bước tiếp theo."
-              : "Theo dõi tiến trình và chuẩn bị cho cơ hội tiếp theo của bạn."}
+              ? "Xem hồ sơ sinh viên UIT, ghi chú và cùng ứng viên tiến đến bước tiếp theo."
+              : "Theo dõi tiến trình xét duyệt từ các phòng lab tại UIT và chuẩn bị tốt nhất cho từng buổi trao đổi."}
           </p>
         </div>
-        <Link
-          to={lecturer ? "/assistant" : "/explore"}
-          className="button primary"
-        >
-          {lecturer ? "Tìm ứng viên với AI" : "Tìm cơ hội mới"}
-          <ArrowUpRight size={17} />
-        </Link>
+        <div className="heading-actions-group">
+          <button
+            type="button"
+            className="button secondary"
+            onClick={() => setViewMode(viewMode === "kanban" ? "list" : "kanban")}
+          >
+            <History size={16} />
+            {viewMode === "kanban" ? "Xem dạng danh sách" : "Xem bảng Kanban"}
+          </button>
+          <Link
+            to={lecturer ? "/assistant" : "/explore"}
+            className="button primary"
+          >
+            <PlusCircle size={16} />
+            {lecturer ? "Tìm ứng viên với AI" : "Ứng tuyển lab mới"}
+          </Link>
+        </div>
       </div>
-      <div className="application-summary">
-        {columns.map((c, i) => (
-          <div key={c}>
-            <span className={`step-index step-${c}`}>
-              {String(i + 1).padStart(2, "0")}
-            </span>
-            <div>
-              <strong>{scoped.filter((a) => a.status === c).length}</strong>
-              <span>{statusLabel[c]}</span>
+
+      <div className="app-summary-boxes">
+        {columns.map((c) => {
+          const count = scoped.filter((a) => a.status === c).length;
+          const meta = summaryMeta[c];
+          const ratio =
+            scoped.length === 0
+              ? 0
+              : Math.round((count / scoped.length) * 100);
+          return (
+            <div
+              key={c}
+              className={`app-stat-box tone-${meta.tone} ${c === "accepted" && count > 0 ? "box-accepted-highlight" : ""}`}
+            >
+              <div className="app-stat-top">
+                <span className={`app-stat-icon tone-${meta.tone}`}>
+                  {c === "submitted" && <Layers3 size={17} />}
+                  {c === "reviewing" && <Search size={17} />}
+                  {c === "interview" && <Video size={17} />}
+                  {c === "accepted" && <CheckCircle2 size={17} />}
+                </span>
+                <strong className="app-stat-number">
+                  {String(count).padStart(2, "0")}
+                </strong>
+              </div>
+              <h3>{meta.title}</h3>
+              <p>{meta.sub}</p>
+              <div className="app-stat-progress">
+                <div className="app-stat-bar">
+                  <span style={{ width: `${ratio}%` }} />
+                </div>
+                <small>{ratio}%</small>
+              </div>
             </div>
-            {i < 3 && <ArrowRight className="step-arrow" size={17} />}
-          </div>
-        ))}
+          );
+        })}
       </div>
-      <div className="pipeline-toolbar">
-        <div className="segmented">
+
+      <div className="app-filter-panel panel">
+        <div className="app-filter-top">
+          <div className="segmented">
+            <button
+              type="button"
+              className={viewMode === "kanban" ? "active" : ""}
+              onClick={() => setViewMode("kanban")}
+            >
+              <Kanban size={15} />
+              Bảng Kanban
+            </button>
+            <button
+              type="button"
+              className={viewMode === "list" ? "active" : ""}
+              onClick={() => setViewMode("list")}
+            >
+              <ListFilter size={15} />
+              Danh sách chi tiết
+            </button>
+          </div>
+
+          <div className="app-filter-inputs">
+            <select
+              value={labFilter}
+              onChange={(e) => setLabFilter(e.target.value)}
+              aria-label="Lọc hồ sơ theo phòng lab"
+            >
+              <option value="all">Tất cả phòng lab ({scoped.length})</option>
+              {labs
+                .filter((l) =>
+                  lecturer
+                    ? l.owner_id === user.id
+                    : applications.some((a) => a.lab_id === l.id),
+                )
+                .map((l) => (
+                  <option key={l.id} value={l.id}>
+                    {l.name}
+                  </option>
+                ))}
+            </select>
+
+            <div className="app-search-box">
+              <Search size={15} />
+              <input
+                type="text"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder="Tìm lab, đề tài, giảng viên..."
+                aria-label="Tìm kiếm hồ sơ"
+              />
+            </div>
+          </div>
+        </div>
+
+        <div className="app-filter-pills">
           {[
-            { id: "active", label: "Đang theo dõi" },
-            { id: "closed", label: "Đã khép lại" },
-            { id: "all", label: "Tất cả" },
+            { id: "all", label: `Tất cả hồ sơ (${scoped.length})` },
+            { id: "active", label: `Đang theo dõi (${activeCount})` },
+            { id: "closed", label: `Đã hoàn tất (${completedCount})` },
           ].map((t) => (
             <button
-              className={tab === t.id ? "active" : ""}
-              onClick={() => setTab(t.id)}
+              type="button"
               key={t.id}
+              className={`filter-pill ${tab === t.id ? "active" : ""}`}
+              onClick={() => setTab(t.id)}
             >
               {t.label}
             </button>
           ))}
         </div>
-        <label className="inline-label">
-          Phòng lab
-          <select
-            value={labFilter}
-            onChange={(e) => setLabFilter(e.target.value)}
-            aria-label="Lọc hồ sơ theo phòng lab"
-          >
-            <option value="all">Tất cả phòng lab</option>
-            {labs
-              .filter((l) =>
-                lecturer
-                  ? l.owner_id === user.id
-                  : applications.some((a) => a.lab_id === l.id),
-              )
-              .map((l) => (
-                <option key={l.id} value={l.id}>
-                  {l.name}
-                </option>
-              ))}
-          </select>
-        </label>
       </div>
-      {lecturer && tab === "active" ? (
-        <>
-          <div className="kanban-hint">
-            <GripVertical size={15} />
-            Kéo thẻ sang bước kế tiếp, hoặc mở hồ sơ để cập nhật trạng thái.
-          </div>
-          <div className="kanban">
-            {columns.map((col, i) => (
+
+      {viewMode === "kanban" ? (
+        <div className="kanban-board-grid">
+          {columns.map((col) => {
+            const colItems = visible.filter((a) => a.status === col);
+            return (
               <section
-                className={`kanban-column ${dragOver === col ? "drag-over" : ""}`}
+                className={`kanban-box-column ${dragOver === col ? "drag-over" : ""}`}
                 key={col}
                 onDragOver={(e) => {
+                  if (!lecturer) return;
                   e.preventDefault();
                   setDragOver(col);
                 }}
                 onDragLeave={() => setDragOver("")}
                 onDrop={(e) => {
+                  if (!lecturer) return;
                   e.preventDefault();
                   setDragOver("");
                   const a = applications.find(
@@ -193,57 +384,226 @@ export function Applications() {
                     );
                 }}
               >
-                <div className="kanban-column-head">
-                  <span className={`column-dot dot-${col}`} />
-                  <h2>{i === 0 ? "Nộp hồ sơ" : statusLabel[col]}</h2>
-                  <span className="column-count">
-                    {visible.filter((a) => a.status === col).length}
-                  </span>
+                <div className="kanban-col-header">
+                  <div className="kanban-col-title">
+                    <span className={`column-dot dot-${col}`} />
+                    <h2>{columnTitles[col]}</h2>
+                    <span className="column-count">{colItems.length}</span>
+                  </div>
+                  <MoreHorizontal size={16} className="muted" />
                 </div>
+
                 <div className="kanban-cards">
-                  {visible
-                    .filter((a) => a.status === col)
-                    .map((a) => (
+                  {colItems.map((a) => {
+                    const labObj = labs.find((l) => l.id === a.lab_id);
+                    const supervisorName = lecturer
+                      ? a.student_name
+                      : labObj?.lecturer_name || "Giảng viên UIT";
+                    const attachedDoc = a.documents?.[0] || userDocs[0];
+
+                    return (
                       <article
-                        className="candidate-card"
+                        className="app-kanban-box"
                         key={a.id}
-                        draggable={!busy && transitions[a.status].length > 0}
+                        draggable={
+                          lecturer && !busy && transitions[a.status].length > 0
+                        }
                         onDragStart={(e) =>
                           e.dataTransfer.setData("text/plain", String(a.id))
                         }
                       >
-                        <div className="candidate-top">
-                          <span className="avatar candidate-avatar">
-                            {initials(a.student_name)}
-                          </span>
-                          <GripVertical size={16} />
+                        <div className="app-box-header">
+                          <div className="app-box-person">
+                            <span
+                              className={`avatar tone-${a.id % 4}`}
+                              style={{ width: 34, height: 34, fontSize: 11 }}
+                            >
+                              {initials(supervisorName)}
+                            </span>
+                            <div>
+                              <strong>{supervisorName}</strong>
+                              <small>{a.lab_name}</small>
+                            </div>
+                          </div>
+                          {col === "interview" ? (
+                            <span className="badge-upcoming">
+                              <Calendar size={11} /> Phỏng vấn
+                            </span>
+                          ) : col === "accepted" ? (
+                            <span className="badge-success-pill">
+                              <CheckCircle2 size={11} /> Đã nhận
+                            </span>
+                          ) : (
+                            <span className="badge-date-pill">
+                              {dateLabel(a.created_at)}
+                            </span>
+                          )}
                         </div>
-                        <button
-                          className="candidate-name"
-                          onClick={() => openDetail(a)}
-                        >
-                          {a.student_name}
-                          <ArrowUpRight size={16} />
-                        </button>
-                        <p>{a.lab_name}</p>
-                        <Tags values={a.student_skills} limit={3} />
-                        <div className="candidate-footer">
-                          <span>
-                            GPA{" "}
-                            <strong>{a.student_gpa?.toFixed(2) || "—"}</strong>
+
+                        <div className="app-box-topic">
+                          <span className="topic-eyebrow">
+                            {col === "accepted"
+                              ? "PHÒNG LAB TIẾP NHẬN"
+                              : "HỒ SƠ ĐĂNG KÝ"}
                           </span>
-                          <small>{dateLabel(a.created_at)}</small>
+                          <button
+                            type="button"
+                            className="app-box-title-btn"
+                            onClick={() => openDetail(a)}
+                          >
+                            <h3>{a.lab_name}</h3>
+                          </button>
+                          <p className="app-box-excerpt">{a.cover_letter}</p>
                         </div>
-                        <button
-                          className="candidate-open"
-                          onClick={() => openDetail(a)}
-                        >
-                          Xem hồ sơ
-                          <ArrowRight size={14} />
-                        </button>
+
+                        {col === "submitted" && attachedDoc && (
+                          <div className="app-file-pill">
+                            <FileText size={14} />
+                            <span>{attachedDoc.filename}</span>
+                            <Download size={14} />
+                          </div>
+                        )}
+
+                        {col === "reviewing" && (
+                          <div className="app-callout-amber">
+                            <AlertCircle size={15} />
+                            <p>
+                              {a.history?.[a.history.length - 1]?.note ||
+                                "Giảng viên đang xem xét hồ sơ và đối chiếu tiêu chuẩn của phòng lab."}
+                            </p>
+                          </div>
+                        )}
+
+                        {col === "interview" && (
+                          <div className="app-callout-note">
+                            <MessageSquareText size={14} />
+                            <p>
+                              <strong>Ghi chú phỏng vấn:</strong>{" "}
+                              {a.history?.[a.history.length - 1]?.note ||
+                                "Hãy chuẩn bị giới thiệu ngắn về định hướng nghiên cứu và các đồ án môn học của bạn tại UIT."}
+                            </p>
+                          </div>
+                        )}
+
+                        {col === "accepted" && (
+                          <div className="app-callout-emerald">
+                            <div className="emerald-head">
+                              <Gift size={14} />
+                              <strong>Thông tin tiếp nhận:</strong>
+                            </div>
+                            <p style={{ fontSize: 12, color: "#065f46" }}>
+                              {a.history?.[a.history.length - 1]?.note ||
+                                `Chúc mừng bạn đã được tiếp nhận vào ${a.lab_name} (${labObj?.location || "UIT"}).`}
+                            </p>
+                          </div>
+                        )}
+
+                        {col !== "accepted" && (
+                          <div className="tags-topic" style={{ marginTop: 6 }}>
+                            <Tags
+                              values={
+                                a.student_skills?.length
+                                  ? a.student_skills
+                                  : labObj?.skills || []
+                              }
+                              limit={3}
+                            />
+                          </div>
+                        )}
+
+                        {col === "submitted" && (
+                          <div className="app-box-footer">
+                            <span className="gpa-mini-label">
+                              GPA:{" "}
+                              <strong>
+                                {a.student_gpa != null
+                                  ? `${a.student_gpa.toFixed(2)} / 4.0`
+                                  : "Chưa cập nhật"}
+                              </strong>
+                            </span>
+                            <div className="app-box-actions-inline">
+                              {!lecturer && (
+                                <button
+                                  type="button"
+                                  className="btn-withdraw-text"
+                                  disabled={busy}
+                                  onClick={() =>
+                                    void changeStatus(a, "withdrawn")
+                                  }
+                                >
+                                  Rút hồ sơ
+                                </button>
+                              )}
+                              <button
+                                type="button"
+                                className="button secondary small"
+                                onClick={() => openDetail(a)}
+                              >
+                                Chi tiết
+                              </button>
+                            </div>
+                          </div>
+                        )}
+
+                        {col === "reviewing" && (
+                          <div className="app-box-footer">
+                            <span className="expected-date-text">
+                              <Clock3 size={12} /> Cập nhật:{" "}
+                              {dateLabel(a.updated_at)}
+                            </span>
+                            <button
+                              type="button"
+                              className="button secondary small"
+                              onClick={() => openDetail(a)}
+                            >
+                              Xem tiến độ
+                            </button>
+                          </div>
+                        )}
+
+                        {col === "interview" && (
+                          <div className="app-box-stack-actions">
+                            <button
+                              type="button"
+                              className="button indigo-solid full small"
+                              onClick={() => openDetail(a)}
+                            >
+                              <Video size={15} />
+                              Xem thông tin phỏng vấn
+                            </button>
+                          </div>
+                        )}
+
+                        {col === "accepted" && (
+                          <div className="app-box-stack-actions">
+                            <div className="accepted-date-row">
+                              <Calendar size={13} />
+                              <span>
+                                Ngày duyệt:{" "}
+                                <strong>{dateLabel(a.updated_at)}</strong>
+                              </span>
+                            </div>
+                            <button
+                              type="button"
+                              className="button primary full small"
+                              onClick={() => openDetail(a)}
+                            >
+                              <FileText size={15} />
+                              Xem chi tiết kết quả
+                            </button>
+                          </div>
+                        )}
                       </article>
-                    ))}
-                  {!visible.some((a) => a.status === col) && (
+                    );
+                  })}
+
+                  {col === "submitted" && !lecturer && (
+                    <Link to="/explore" className="kanban-add-card-btn">
+                      + Nộp thêm hồ sơ mới
+                    </Link>
+                  )}
+
+                  {!colItems.length && (
                     <div className="kanban-empty">
                       <Layers3 size={22} />
                       <p>Chưa có hồ sơ ở bước này</p>
@@ -251,24 +611,22 @@ export function Applications() {
                   )}
                 </div>
               </section>
-            ))}
-          </div>
-        </>
+            );
+          })}
+        </div>
       ) : visible.length ? (
         <div className="application-list">
           {visible.map((a) => (
             <article className="application-card" key={a.id}>
               <div className="application-icon">
-                <FileText size={23} />
+                <FileText size={22} />
               </div>
               <div className="application-copy">
                 <div>
                   <h3>{lecturer ? a.student_name : a.lab_name}</h3>
                   <Status status={a.status} />
                 </div>
-                <p>
-                  {lecturer ? a.lab_name : "Ứng tuyển thành viên nghiên cứu"}
-                </p>
+                <p>{a.cover_letter}</p>
                 <span>
                   <Clock3 size={13} />
                   Nộp ngày {dateLabel(a.created_at)} · Cập nhật{" "}
@@ -291,7 +649,7 @@ export function Applications() {
           text={
             lecturer
               ? "Hồ sơ ứng tuyển vào lab của bạn sẽ được quản lý tại đây."
-              : "Tìm một hướng nghiên cứu bạn yêu thích và gửi lời giới thiệu đến giảng viên."
+              : "Tìm một hướng nghiên cứu tại UIT bạn yêu thích và gửi lời giới thiệu đến giảng viên."
           }
           action={
             !lecturer ? (
@@ -303,6 +661,162 @@ export function Applications() {
           }
         />
       )}
+
+      {!lecturer && (
+        <div className="app-bottom-grid">
+          <section className="panel app-readiness-panel">
+            <div className="section-title">
+              <div>
+                <div className="eyebrow">HÀNH TRÌNH HỌC THUẬT TẠI UIT</div>
+                <h2>Tiến độ hoàn thiện hồ sơ sinh viên</h2>
+              </div>
+              <span className="match-pill">
+                Đạt {overallReadiness}% mức sẵn sàng
+              </span>
+            </div>
+
+            <div className="readiness-subboxes">
+              <div className="readiness-box">
+                <span className="stat-icon green">
+                  <CheckCircle2 size={17} />
+                </span>
+                <h3>Hồ sơ cá nhân</h3>
+                <p>
+                  {personalPercent === 100
+                    ? "Bảng điểm GPA, CV học thuật, liên kết cá nhân đã hoàn thiện."
+                    : "Bổ sung GPA, giới thiệu bản thân, liên kết GitHub và tải lên CV/Bảng điểm."}
+                </p>
+                <strong
+                  className={
+                    personalPercent === 100
+                      ? "status-text-green"
+                      : "status-text-amber"
+                  }
+                >
+                  {personalPercent === 100
+                    ? "Hoàn tất 100%"
+                    : `Đã hoàn thiện ${personalPercent}%`}
+                </strong>
+              </div>
+
+              <div className="readiness-box">
+                <span className="stat-icon orange">
+                  <FileText size={17} />
+                </span>
+                <h3>Đề xuất nghiên cứu</h3>
+                <p>
+                  {applications.length > 0
+                    ? `Đã gửi ${applications.length} thư giới thiệu và định hướng nghiên cứu tới phòng lab.`
+                    : `Đã cập nhật ${user.skills?.length || 0} kỹ năng & ${user.interests?.length || 0} chủ đề. Chưa gửi đơn ứng tuyển nào.`}
+                </p>
+                <strong
+                  className={
+                    proposalPercent === 100
+                      ? "status-text-green"
+                      : "status-text-amber"
+                  }
+                >
+                  {proposalPercent === 100
+                    ? "Hoàn tất 100%"
+                    : `Đạt ${proposalPercent}%`}
+                </strong>
+              </div>
+
+              <div className="readiness-box">
+                <span className="stat-icon blue">
+                  <Sparkles size={17} />
+                </span>
+                <h3>Kỹ năng trình bày</h3>
+                <p>
+                  {hasInterviewOrAccepted
+                    ? "Bạn đang trong giai đoạn phỏng vấn hoặc đã được nhận vào phòng lab."
+                    : "Sẵn sàng khi bạn có CV đính kèm và được giảng viên mời phỏng vấn chuyên môn."}
+                </p>
+                <strong className="status-text-indigo">
+                  {presentationPercent === 100
+                    ? "Hoàn tất 100%"
+                    : `Chuẩn bị (${presentationPercent}%)`}
+                </strong>
+              </div>
+            </div>
+
+            <div className="interview-tip-banner">
+              <span className="tip-icon-circle">
+                <Lightbulb size={18} />
+              </span>
+              <div className="tip-copy">
+                <strong>Mẹo phỏng vấn từ Cựu sinh viên NCKH UIT</strong>
+                <p>
+                  Nêu rõ các thử thách gặp phải trong đồ án môn học tại UIT và
+                  cách bạn đã vượt qua bằng dữ liệu thực nghiệm.
+                </p>
+              </div>
+              <Link to="/assistant" className="button secondary small">
+                Hỏi Trợ lý AI
+              </Link>
+            </div>
+          </section>
+
+          <aside className="panel app-portfolio-panel">
+            <div className="eyebrow">TỆP ĐÍNH KÈM</div>
+            <h2>Hồ sơ năng lực (Portfolio)</h2>
+            <p className="portfolio-sub">
+              Tài liệu được gửi tự động khi bạn nộp đơn xét duyệt vào các Lab.
+            </p>
+
+            {userDocs.length > 0 ? (
+              <div className="portfolio-file-list">
+                {userDocs.map((doc) => (
+                  <div className="portfolio-file-box" key={doc.id}>
+                    <span
+                      className={`stat-icon ${doc.kind === "cv" ? "green" : "blue"}`}
+                    >
+                      <FileText size={16} />
+                    </span>
+                    <div className="portfolio-file-info">
+                      <strong>{doc.filename}</strong>
+                      <small>
+                        {doc.kind === "cv" ? "CV cá nhân" : "Bảng điểm"} •{" "}
+                        {doc.created_at
+                          ? `Cập nhật ${dateLabel(doc.created_at)}`
+                          : "PDF đã lưu"}
+                      </small>
+                    </div>
+                    <a
+                      href={`/api/documents/${doc.id}/download`}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="icon-button"
+                      title="Xem tài liệu"
+                    >
+                      <Eye size={16} />
+                    </a>
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <div
+                className="kanban-empty"
+                style={{ marginBottom: 16, padding: "24px 12px" }}
+              >
+                <FileText size={22} />
+                <p>
+                  Bạn chưa tải lên CV hoặc Bảng điểm nào. Hãy cập nhật tại trang
+                  Hồ sơ của tôi.
+                </p>
+              </div>
+            )}
+
+            <Link to="/profile" className="button secondary full">
+              <UploadCloud size={16} />
+              {userDocs.length > 0
+                ? "Quản lý / Tải lên phiên bản mới"
+                : "Tải lên CV & Bảng điểm"}
+            </Link>
+          </aside>
+        </div>
+      )}
+
       {detail && (
         <Modal
           title={lecturer ? detail.student_name : detail.lab_name}

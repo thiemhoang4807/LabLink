@@ -1,4 +1,5 @@
 export type Role = "student" | "lecturer";
+
 export interface DocumentRecord {
   id: number;
   filename: string;
@@ -6,6 +7,7 @@ export interface DocumentRecord {
   kind: "cv" | "transcript";
   created_at?: string;
 }
+
 export interface User {
   id: number;
   name: string;
@@ -22,6 +24,7 @@ export interface User {
   consent_ai: boolean;
   documents?: DocumentRecord[];
 }
+
 export interface Publication {
   id: number;
   title: string;
@@ -30,6 +33,7 @@ export interface Publication {
   year?: number;
   source_url?: string;
 }
+
 export interface Lab {
   id: number;
   name: string;
@@ -48,6 +52,7 @@ export interface Lab {
   is_open: boolean;
   publications?: Publication[];
 }
+
 export type ApplicationStatus =
   | "submitted"
   | "reviewing"
@@ -55,6 +60,7 @@ export type ApplicationStatus =
   | "accepted"
   | "rejected"
   | "withdrawn";
+
 export interface Application {
   id: number;
   lab_id: number;
@@ -78,12 +84,14 @@ export interface Application {
   }[];
   documents?: DocumentRecord[];
 }
+
 export interface Match {
   lab_id: number;
   score: number;
   reasons: string[];
   gaps: string[];
 }
+
 export interface Source {
   id: string | number;
   entity_id?: number;
@@ -93,6 +101,7 @@ export interface Source {
   excerpt?: string;
   score?: number;
 }
+
 export interface ChatReply {
   answer: string;
   mode: string;
@@ -101,6 +110,7 @@ export interface ChatReply {
   warning?: string | null;
   vector_store?: string;
 }
+
 export interface ImportPreview {
   title: string;
   summary: string;

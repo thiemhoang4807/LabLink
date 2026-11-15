@@ -2,7 +2,6 @@ import { useEffect, useMemo, useState } from "react";
 import { useSearchParams, Link } from "react-router-dom";
 import {
   Search,
-  SlidersHorizontal,
   ArrowUpRight,
   FlaskConical,
   MapPin,
@@ -13,6 +12,8 @@ import {
   LoaderCircle,
   ArrowRight,
   Bookmark,
+  Lightbulb,
+  X,
 } from "lucide-react";
 import { useApp } from "../App";
 import { api, json, errorMessage } from "../api";
@@ -33,7 +34,7 @@ export function Explore() {
   const [params, setParams] = useSearchParams();
   const [search, setSearch] = useState(""),
     [topic, setTopic] = useState("Tất cả"),
-    [openOnly, setOpenOnly] = useState(false),
+    [openOnly, setOpenOnly] = useState(true),
     [savedOnly, setSavedOnly] = useState(false),
     [sort, setSort] = useState("match");
   const [detail, setDetail] = useState<Lab | null>(null),
@@ -42,7 +43,9 @@ export function Explore() {
     [busy, setBusy] = useState(false),
     [letter, setLetter] = useState(""),
     [error, setError] = useState("");
+
   const labId = params.get("lab");
+
   useEffect(() => {
     let valid = true;
     setDetail(null);
@@ -68,7 +71,9 @@ export function Explore() {
       valid = false;
     };
   }, [labId, notify, setParams]);
+
   const topics = ["Tất cả", ...new Set(labs.flatMap((l) => l.topics))];
+
   const filtered = useMemo(
     () =>
       labs
@@ -91,6 +96,7 @@ export function Explore() {
         ),
     [labs, openOnly, savedOnly, favorites, topic, search, sort, matches],
   );
+
   const sendApplication = async () => {
     if (!detail) return;
     setBusy(true);
@@ -109,6 +115,7 @@ export function Explore() {
       setBusy(false);
     }
   };
+
   const match = detail
     ? matches.find((m) => m.lab_id === detail.id)
     : undefined;
@@ -118,36 +125,56 @@ export function Explore() {
       (a) =>
         a.lab_id === detail.id && !["withdrawn", "rejected"].includes(a.status),
     );
+
   return (
-    <div className="page">
-      <div className="page-heading">
-        <div>
-          <div className="eyebrow">KẾT NỐI VỚI ĐIỀU BẠN QUAN TÂM</div>
+    <div className="page explore-page">
+      <section className="explore-hero-banner">
+        <div className="explore-hero-copy">
+          <div className="banner-label">
+            <span />
+            KẾT NỐI VỚI ĐIỀU BẠN QUAN TÂM • UIT
+          </div>
           <h1>
             Khám phá phòng lab<span className="heading-dot">.</span>
           </h1>
-          <p>Một không gian phù hợp có thể mở ra nhiều khả năng.</p>
+          <p>
+            Các nhóm nghiên cứu và phòng thí nghiệm tại Trường Đại học Công nghệ
+            Thông tin (UIT) - ĐHQG-HCM đang tìm kiếm cộng sự tài năng. Tìm kiếm
+            theo kỹ năng, chủ đề hoặc nhờ AI gợi ý.
+          </p>
         </div>
-        <Link className="button secondary" to="/assistant">
-          <Sparkles size={17} />
-          Nhờ trợ lý tìm giúp
+        <Link className="explore-ai-btn" to="/assistant">
+          <Sparkles size={16} />
+          <span>Nhờ trợ lý AI tìm giúp</span>
+          <ArrowRight size={16} />
         </Link>
-      </div>
-      <div className="explore-search">
-        <Search size={21} />
+      </section>
+
+      {/* Thanh Tìm Kiếm (Đã bỏ nút Bộ lọc nâng cao) */}
+      <div className="explore-search-bar">
+        <Search size={18} className="explore-search-icon" />
         <input
           aria-label="Tìm tên lab, giảng viên hoặc kỹ năng"
-          placeholder="Tìm theo tên lab, giảng viên, kỹ năng hoặc chủ đề…"
+          placeholder="Tìm theo tên lab, giảng viên UIT, kỹ năng (Python, PyTorch...), hoặc chủ đề nghiên cứu..."
           value={search}
           onChange={(e) => setSearch(e.target.value)}
         />
-        <span className="search-filter-icon">
-          <SlidersHorizontal size={19} />
-        </span>
+        {search && (
+          <button
+            type="button"
+            className="icon-button"
+            onClick={() => setSearch("")}
+            aria-label="Xóa từ khóa tìm kiếm"
+          >
+            <X size={16} />
+          </button>
+        )}
       </div>
+
       <div className="topic-tabs" role="group" aria-label="Chủ đề nghiên cứu">
         {topics.map((t) => (
           <button
+            type="button"
             key={t}
             className={topic === t ? "active" : ""}
             onClick={() => setTopic(t)}
@@ -156,45 +183,53 @@ export function Explore() {
           </button>
         ))}
       </div>
+
       <div className="explore-toolbar">
-        <p>
-          <strong>{filtered.length}</strong> phòng lab{" "}
-          <span>đang chờ bạn khám phá</span>
+        <p className="explore-count-text">
+          <span className="count-green-dot" />
+          <strong>Hiển thị {filtered.length} phòng lab tại UIT</strong>
+          <span className="count-semester-sub"> / Kế hoạch tuyển thành viên NCKH</span>
         </p>
-        <div>
+        <div className="explore-toolbar-controls">
           <label className="checkbox-label">
             <input
               type="checkbox"
               checked={openOnly}
               onChange={(e) => setOpenOnly(e.target.checked)}
             />
-            Đang tuyển
+            <span>Chỉ hiện lab đang tuyển</span>
           </label>
           <button
+            type="button"
             className={`button small ${savedOnly ? "primary" : "secondary"}`}
             onClick={() => setSavedOnly(!savedOnly)}
             aria-pressed={savedOnly}
           >
-            <Bookmark size={15} />
-            Đã lưu
+            <Bookmark size={14} />
+            <span>Lab đã lưu ({favorites.length})</span>
           </button>
-          <select
-            value={sort}
-            onChange={(e) => setSort(e.target.value)}
-            aria-label="Sắp xếp phòng lab"
-          >
-            <option value="match">Phù hợp với bạn</option>
-            <option value="name">Tên A–Z</option>
-            <option value="gpa">GPA yêu cầu tăng dần</option>
-          </select>
+          <div className="explore-sort-group">
+            <span>Sắp xếp:</span>
+            <select
+              value={sort}
+              onChange={(e) => setSort(e.target.value)}
+              aria-label="Sắp xếp phòng lab"
+            >
+              <option value="match">Độ phù hợp cao nhất</option>
+              <option value="name">Tên A–Z</option>
+              <option value="gpa">GPA yêu cầu tăng dần</option>
+            </select>
+          </div>
         </div>
       </div>
+
       <div className="lab-grid explore-grid">
         {filtered.map((lab, i) => (
           <LabCard
             key={lab.id}
             lab={lab}
             index={i}
+            layout="grid"
             match={matches.find((m) => m.lab_id === lab.id)}
             saved={favorites.includes(lab.id)}
             onSave={() => toggleFavorite(lab.id)}
@@ -202,12 +237,14 @@ export function Explore() {
           />
         ))}
       </div>
+
       {!filtered.length && (
         <Empty
           title="Chưa tìm thấy kết nối phù hợp"
           text="Thử một từ khóa khác hoặc mở rộng bộ lọc chủ đề."
           action={
             <button
+              type="button"
               className="button secondary"
               onClick={() => {
                 setSearch("");
@@ -221,10 +258,31 @@ export function Explore() {
           }
         />
       )}
-      <p className="data-footnote">
-        Thông tin trong bản demo là giả lập. Điểm phù hợp là gợi ý dựa trên hồ
-        sơ, không phải xác suất được nhận.
-      </p>
+
+      <section className="explore-bottom-cta">
+        <div className="cta-left">
+          <span className="cta-icon-box">
+            <Lightbulb size={22} />
+          </span>
+          <div>
+            <h3>Chưa tìm thấy phòng lab phù hợp với đề tài bạn ấp ủ?</h3>
+            <p>
+              Cập nhật định hướng nghiên cứu hoặc trò chuyện cùng Trợ lý AI để
+              kết nối với các nhóm nghiên cứu thuộc các Khoa tại UIT.
+            </p>
+          </div>
+        </div>
+        <div className="cta-actions">
+          <Link to="/profile" className="button secondary">
+            Cập nhật nguyện vọng
+          </Link>
+          <Link to="/assistant" className="button primary">
+            <Sparkles size={15} />
+            <span>Tư vấn đề tài</span>
+          </Link>
+        </div>
+      </section>
+
       {(detail || loading) && (
         <Modal
           title={detail?.name || "Đang mở phòng lab"}
@@ -242,7 +300,7 @@ export function Explore() {
                     <FlaskConical size={36} />
                   </div>
                   <div>
-                    <Tags values={detail.topics} />
+                    <Tags values={detail.topics} variant="topic" />
                     <div className="lab-meta">
                       <span>
                         <MapPin size={15} />
@@ -265,7 +323,7 @@ export function Explore() {
                   </section>
                   <section>
                     <h3>Kỹ năng phù hợp</h3>
-                    <Tags values={detail.skills} />
+                    <Tags values={detail.skills} variant="skill" />
                   </section>
                   {match && (
                     <section className="match-explanation">
@@ -348,7 +406,7 @@ export function Explore() {
                             maxLength={5000}
                             rows={5}
                             required
-                            placeholder="Bạn quan tâm hướng nghiên cứu nào? Kinh nghiệm hoặc dự án nào bạn muốn chia sẻ? (ít nhất 20 ký tự)"
+                            placeholder="Bạn quan tâm hướng nghiên cứu nào? Kinh nghiệm hoặc dự án môn học nào tại UIT bạn muốn chia sẻ? (ít nhất 20 ký tự)"
                           />
                         </label>
                         <p className="muted small-text">
@@ -378,7 +436,7 @@ export function Explore() {
                         <div>
                           <strong>Sẵn sàng cho hành trình mới?</strong>
                           <small>
-                            Chia sẻ câu chuyện của bạn với giảng viên.
+                            Chia sẻ câu chuyện của bạn với giảng viên hướng dẫn.
                           </small>
                         </div>
                         <button

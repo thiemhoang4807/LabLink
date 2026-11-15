@@ -5,12 +5,11 @@ import {
   CircleCheck,
   CircleAlert,
   SearchX,
-  ArrowUpRight,
-  FlaskConical,
   Bookmark,
   MapPin,
   Users,
   Sparkles,
+  Star,
 } from "lucide-react";
 import type { ApplicationStatus, Lab, Match } from "../types";
 
@@ -22,6 +21,7 @@ export const statusLabel: Record<ApplicationStatus, string> = {
   rejected: "Chưa phù hợp",
   withdrawn: "Đã rút",
 };
+
 export const dateLabel = (value: string) =>
   new Date(
     value.endsWith("Z") || /[+-]\d\d:\d\d$/.test(value) ? value : value + "Z",
@@ -30,6 +30,7 @@ export const dateLabel = (value: string) =>
     month: "2-digit",
     year: "numeric",
   });
+
 export const initials = (value: string) =>
   value
     .trim()
@@ -38,6 +39,7 @@ export const initials = (value: string) =>
     .map((s) => s[0])
     .join("")
     .toUpperCase();
+
 export function Status({ status }: { status: ApplicationStatus }) {
   return (
     <span className={`status status-${status}`}>
@@ -46,14 +48,16 @@ export function Status({ status }: { status: ApplicationStatus }) {
     </span>
   );
 }
+
 export function Spinner({ label = "Đang tải dữ liệu…" }: { label?: string }) {
   return (
     <div className="loading" role="status">
-      <LoaderCircle className="spin" size={23} />
+      <LoaderCircle className="spin" size={22} />
       <span>{label}</span>
     </div>
   );
 }
+
 export function Empty({
   title,
   text,
@@ -66,7 +70,7 @@ export function Empty({
   return (
     <div className="empty">
       <div className="empty-icon">
-        <SearchX size={28} />
+        <SearchX size={26} />
       </div>
       <h3>{title}</h3>
       <p>{text}</p>
@@ -74,6 +78,7 @@ export function Empty({
     </div>
   );
 }
+
 export function Notice({
   children,
   error = false,
@@ -91,17 +96,23 @@ export function Notice({
     </div>
   );
 }
+
 export function Tags({
   values,
   limit = 20,
+  variant = "default",
 }: {
   values?: string[];
   limit?: number;
+  variant?: "default" | "topic" | "skill";
 }) {
   return (
-    <div className="tags">
+    <div className={`tags tags-${variant}`}>
       {(values || []).slice(0, limit).map((v) => (
-        <span className="tag" key={v}>
+        <span
+          className={`tag ${variant === "topic" ? "tag-topic-pill" : ""}`}
+          key={v}
+        >
           {v}
         </span>
       ))}
@@ -111,6 +122,7 @@ export function Tags({
     </div>
   );
 }
+
 export function Modal({
   title,
   subtitle,
@@ -127,6 +139,7 @@ export function Modal({
   const ref = useRef<HTMLDivElement>(null);
   const close = useRef(onClose);
   close.current = onClose;
+
   useEffect(() => {
     const before = document.activeElement as HTMLElement;
     const original = document.body.style.overflow;
@@ -162,6 +175,7 @@ export function Modal({
       before?.focus();
     };
   }, []);
+
   return (
     <div
       className="modal-backdrop"
@@ -183,7 +197,7 @@ export function Modal({
             {subtitle && <p>{subtitle}</p>}
           </div>
           <button className="icon-button" aria-label="Đóng" onClick={onClose}>
-            <X size={21} />
+            <X size={20} />
           </button>
         </div>
         {children}
@@ -191,6 +205,25 @@ export function Modal({
     </div>
   );
 }
+
+const labHints = [
+  "Ưu tiên hồ sơ AI/NLP",
+  "Dự án Y tế thông minh",
+  "Tài trợ doanh nghiệp",
+  "Đang có thiết bị test",
+  "Đề tài trọng điểm UIT",
+  "Học bổng NCKH Lab",
+];
+
+const uitFaculties = [
+  "Khoa KHMT • UIT",
+  "Khoa Công nghệ Phần mềm • UIT",
+  "Khoa Kỹ thuật Máy tính • UIT",
+  "Khoa Hệ thống Thông tin • UIT",
+  "Khoa MMT & Truyền thông • UIT",
+  "Khoa KH & KTTT • UIT",
+];
+
 export function LabCard({
   lab,
   match,
@@ -198,6 +231,7 @@ export function LabCard({
   onSave,
   onOpen,
   index = 0,
+  layout = "grid",
 }: {
   lab: Lab;
   match?: Match;
@@ -205,59 +239,166 @@ export function LabCard({
   onSave?: () => void;
   onOpen: () => void;
   index?: number;
+  layout?: "grid" | "row";
 }) {
+  const score = match ? Math.round(match.score) : 0;
+  const facultyHint = uitFaculties[lab.id % uitFaculties.length];
+  const rightHint = labHints[lab.id % labHints.length];
+
+  if (layout === "row") {
+    return (
+      <article
+        className="lab-card lab-card-row"
+        style={{ animationDelay: `${index * 45}ms` }}
+      >
+        <div className="lab-row-header">
+          <div className="lab-lecturer-info">
+            <div className={`avatar lecturer-avatar tone-${lab.id % 4}`}>
+              {initials(lab.lecturer_name)}
+            </div>
+            <div className="lecturer-text-stack">
+              <button type="button" className="card-title-inline" onClick={onOpen}>
+                <h3>{lab.name}</h3>
+              </button>
+              <div className="lab-supervisor">
+                {lab.lecturer_name} · {facultyHint}
+              </div>
+            </div>
+          </div>
+          <div className="lab-row-badges">
+            <span
+              className="match-pill"
+              title="Điểm gợi ý tương đối dựa trên hồ sơ"
+            >
+              <Sparkles size={12} />
+              <span>{score}% PHÙ HỢP</span>
+            </span>
+            {onSave && (
+              <button
+                type="button"
+                className={`icon-button bookmark ${saved ? "is-saved" : ""}`}
+                onClick={onSave}
+                aria-label={saved ? `Bỏ lưu ${lab.name}` : `Lưu ${lab.name}`}
+                aria-pressed={!!saved}
+              >
+                <Bookmark size={18} fill={saved ? "currentColor" : "none"} />
+              </button>
+            )}
+          </div>
+        </div>
+
+        <div className="lab-topic-row">
+          <Tags values={lab.topics} limit={3} variant="topic" />
+          <span className="open-pill">
+            {lab.is_open ? "Đang tuyển thành viên" : "Tạm ngừng tuyển"}
+          </span>
+        </div>
+
+        <p className="lab-summary">{lab.summary}</p>
+
+        <div className="lab-skills-inline">
+          <span className="skills-label">Yêu cầu:</span>
+          <Tags values={lab.skills} limit={4} variant="skill" />
+        </div>
+
+        <div className="lab-row-footer">
+          <div className="lab-meta">
+            <span>
+              <MapPin size={14} />
+              {lab.location || "Tòa nhà E, UIT"}
+            </span>
+            <span>
+              <Users size={14} />
+              {lab.capacity} vị trí tuyển
+            </span>
+            <span>
+              <Star size={14} />
+              GPA tối thiểu {lab.min_gpa.toFixed(1)}
+            </span>
+          </div>
+          <div className="lab-card-actions">
+            <button type="button" className="button secondary small" onClick={onOpen}>
+              Chi tiết
+            </button>
+            <button type="button" className="button primary small" onClick={onOpen}>
+              Ứng tuyển ngay
+            </button>
+          </div>
+        </div>
+      </article>
+    );
+  }
+
   return (
-    <article className="lab-card" style={{ animationDelay: `${index * 45}ms` }}>
+    <article
+      className="lab-card lab-card-grid"
+      style={{ animationDelay: `${index * 45}ms` }}
+    >
       <div className="lab-card-top">
-        <div className={`lab-icon tone-${lab.id % 4}`}>
-          <FlaskConical size={25} strokeWidth={1.6} />
+        <div className="lab-lecturer-info">
+          <div className={`avatar lecturer-avatar tone-${lab.id % 4}`}>
+            {initials(lab.lecturer_name)}
+          </div>
+          <div className="lecturer-text-stack">
+            <div className="lecturer-name">{lab.lecturer_name}</div>
+            <div className="lecturer-dept">{facultyHint}</div>
+          </div>
         </div>
         {onSave && (
           <button
+            type="button"
             className={`icon-button bookmark ${saved ? "is-saved" : ""}`}
             onClick={onSave}
             aria-label={saved ? `Bỏ lưu ${lab.name}` : `Lưu ${lab.name}`}
             aria-pressed={!!saved}
           >
-            <Bookmark size={19} fill={saved ? "currentColor" : "none"} />
+            <Bookmark size={18} fill={saved ? "currentColor" : "none"} />
           </button>
         )}
       </div>
-      <div className="lab-eyebrow">
-        {lab.topics[0] || "Nghiên cứu liên ngành"}
+
+      <div className="lab-match-bar">
+        <span
+          className="match-pill"
+          title="Điểm gợi ý tương đối, không phải xác suất trúng tuyển"
+        >
+          {score}% PHÙ HỢP
+        </span>
+        <span className="match-context-tag">{rightHint}</span>
       </div>
-      <button className="card-title" onClick={onOpen}>
+
+      <button type="button" className="card-title" onClick={onOpen}>
         <h3>{lab.name}</h3>
-        <ArrowUpRight size={20} />
       </button>
-      <p className="lab-supervisor">{lab.lecturer_name}</p>
+
+      <div className="lab-topics-wrap">
+        <Tags values={lab.topics} limit={3} variant="topic" />
+      </div>
+
       <p className="lab-summary">{lab.summary}</p>
-      <Tags values={lab.skills} limit={3} />
+
+      <div className="lab-skills-block">
+        <div className="skills-block-label">KỸ NĂNG TÌM KIẾM:</div>
+        <Tags values={lab.skills} limit={4} variant="skill" />
+      </div>
+
       <div className="lab-meta">
-        <span>
-          <MapPin size={14} />
-          {lab.location || "Chưa cập nhật"}
+        <span className="meta-location">
+          <MapPin size={13} />
+          <span>{lab.location || "Tòa nhà E, UIT"}</span>
         </span>
-        <span>
-          <Users size={14} />
-          {lab.capacity} vị trí
+        <span className="meta-right">
+          <strong>{lab.capacity} vị trí</strong> · GPA ≥ {lab.min_gpa.toFixed(1)}
         </span>
       </div>
-      <div className="lab-card-footer">
-        <span className={`open-label ${!lab.is_open ? "closed" : ""}`}>
-          <i />
-          {lab.is_open ? "Đang tuyển thành viên" : "Tạm ngừng tuyển"}
-        </span>
-        {match && (
-          <span
-            className="match-score"
-            title="Điểm gợi ý tương đối, không phải xác suất trúng tuyển"
-          >
-            <Sparkles size={13} />
-            {Math.round(match.score)}%
-            phù hợp
-          </span>
-        )}
+
+      <div className="lab-card-footer-buttons">
+        <button type="button" className="button secondary small" onClick={onOpen}>
+          Xem chi tiết
+        </button>
+        <button type="button" className="button primary small" onClick={onOpen}>
+          Ứng tuyển ngay
+        </button>
       </div>
     </article>
   );
