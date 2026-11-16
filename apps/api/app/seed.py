@@ -15,20 +15,32 @@ DEMO_NOTICE = "Thông tin tuyển (GPA, chỉ tiêu, trạng thái) và kỹ nă
 def seed_uit_catalogue(db: Session) -> None:
     """Idempotently add directory labs, without changing any existing lab or account."""
     for item in UIT_LABS_METADATA:
-        if db.scalar(select(Lab.id).where(Lab.slug == item["id"])) is not None:
-            continue
         email = "lecturer@lablink.demo" if item["id"] == "nlpuit" else "lecturer2@lablink.demo" if item["id"] == "asic" else f"{item['id']}@lablink.demo"
         owner = db.scalar(select(User).where(User.email == email))
         if owner is None:
-            owner = User(name="Tài khoản DEMO LabLink", email=email, role="lecturer", password_hash=hash_password(DEMO_PASSWORD),
-                         bio="Tài khoản giả lập để trải nghiệm LabLink; không phải tài khoản do giảng viên UIT xác nhận.",
-                         skills=item["skills_suggested"], interests=[item["field"]], university="UIT", consent_ai=False)
+            owner = User(name=item["supervisor"], email=email, role="lecturer", password_hash=hash_password(DEMO_PASSWORD),
+                         bio=f"Trưởng nhóm nghiên cứu {item['name']} tại Trường ĐH Công nghệ Thông tin (UIT).",
+                         skills=item["skills_suggested"], interests=[item["field"]], university="Trường ĐH Công nghệ Thông tin - ĐHQG-HCM", consent_ai=False)
             db.add(owner)
             db.flush()
-        db.add(Lab(owner_id=owner.id, name=item["name"], slug=item["id"], summary=item.get("description", item["field"])[:500],
-                   description=f"{item.get('description', item['field'])}\nTrưởng nhóm theo danh sách UIT: {item['supervisor']}\nĐịa điểm: {item.get('location', 'Trường ĐH Công nghệ Thông tin - ĐHQG-HCM')}\nNguồn: {item['source_url']}\n{DEMO_NOTICE}",
-                   topics=[item["field"]], skills=item["skills_suggested"], min_gpa=float(item.get("min_gpa", 8.0)), capacity=item["demo_capacity"],
-                   location=item.get("location", "Trường ĐH Công nghệ Thông tin - ĐHQG-HCM"), website=item["website"], is_open=True))
+        elif owner.name == "Tài khoản DEMO LabLink":
+            owner.name = item["supervisor"]
+            owner.bio = f"Trưởng nhóm nghiên cứu {item['name']} tại Trường ĐH Công nghệ Thông tin (UIT)."
+            owner.university = "Trường ĐH Công nghệ Thông tin - ĐHQG-HCM"
+
+        lab = db.scalar(select(Lab).where(Lab.slug == item["id"]))
+        if lab is None:
+            db.add(Lab(owner_id=owner.id, name=item["name"], slug=item["id"], summary=item.get("description", item["field"])[:500],
+                       description=f"{item.get('description', item['field'])}\nTrưởng nhóm theo danh sách UIT: {item['supervisor']}\nĐịa điểm: {item.get('location', 'Trường ĐH Công nghệ Thông tin - ĐHQG-HCM')}\nNguồn: {item['source_url']}\n{DEMO_NOTICE}",
+                       topics=[item["field"]], skills=item["skills_suggested"], min_gpa=float(item.get("min_gpa", 8.0)), capacity=item["demo_capacity"],
+                       location=item.get("location", "Trường ĐH Công nghệ Thông tin - ĐHQG-HCM"), website=item["website"], is_open=True))
+        else:
+            lab.name = item["name"]
+            lab.summary = item.get("description", item["field"])[:500]
+            lab.description = f"{item.get('description', item['field'])}\nTrưởng nhóm theo danh sách UIT: {item['supervisor']}\nĐịa điểm: {item.get('location', 'Trường ĐH Công nghệ Thông tin - ĐHQG-HCM')}\nNguồn: {item['source_url']}\n{DEMO_NOTICE}"
+            lab.min_gpa = float(item.get("min_gpa", 8.0))
+            lab.location = item.get("location", "Trường ĐH Công nghệ Thông tin - ĐHQG-HCM")
+            lab.website = item["website"]
     db.flush()
 
 
