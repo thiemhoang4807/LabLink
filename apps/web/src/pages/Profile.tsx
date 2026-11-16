@@ -217,13 +217,15 @@ export function Profile() {
   const shortName = (form.name || user.name).split(" ").slice(-2).join(" ");
   const gpaNum = Number(form.gpa || user.gpa || 0);
   const gpaRank =
-    gpaNum >= 3.6
+    gpaNum >= 9.0
       ? "Xuất sắc"
-      : gpaNum >= 3.2
+      : gpaNum >= 8.0
         ? "Giỏi"
-        : gpaNum >= 2.5
+        : gpaNum >= 7.0
           ? "Khá"
-          : "Đạt";
+          : gpaNum >= 5.0
+            ? "Trung bình"
+            : "Yếu";
 
   return (
     <div className="page profile-page">
@@ -396,18 +398,18 @@ export function Profile() {
                 </label>
 
                 <label>
-                  <span>GPA (Hệ 4.0)</span>
+                  <span>GPA (Thang 10)</span>
                   <div className="gpa-input-box">
                     <input
                       type="number"
                       step="0.01"
                       min="0"
-                      max="4"
+                      max="10"
                       value={form.gpa}
                       onChange={(e) => field("gpa", e.target.value)}
-                      placeholder="3.65"
+                      placeholder="8.50"
                     />
-                    <span className="gpa-slash">/ 4</span>
+                    <span className="gpa-slash">/ 10</span>
                     {form.gpa !== "" && (
                       <span className="gpa-rank-pill">{gpaRank}</span>
                     )}

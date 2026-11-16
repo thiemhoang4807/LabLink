@@ -32,7 +32,7 @@ Dùng một bảng tài khoản/hồ sơ cho hai vai trò để tránh join khô
 | `password_hash` | varchar(256) | Hash scrypt, không lưu mật khẩu rõ |
 | `role` | varchar(20) | Check: `student` hoặc `lecturer` |
 | `bio` | text | Giới thiệu/kinh nghiệm |
-| `gpa` | float, nullable | Check 0–4; `NULL` nghĩa là chưa khai, khác GPA 0 |
+| `gpa` | float, nullable | Check 0–10; `NULL` nghĩa là chưa khai, khác GPA 0 |
 | `skills` | JSON array | Các kỹ năng được khai báo |
 | `interests` | JSON array | Chủ đề/định hướng nghiên cứu |
 | `major` | varchar(160) | Ngành học |
@@ -68,7 +68,7 @@ Token ngẫu nhiên nằm trong cookie HttpOnly. Logout xóa session; phiên h�
 | `description` | text | Mô tả nghiên cứu và công việc |
 | `topics` | JSON array | Chủ đề nghiên cứu |
 | `skills` | JSON array | Kỹ năng mong muốn |
-| `min_gpa` | float | GPA tối thiểu; API kiểm tra 0–4 |
+| `min_gpa` | float | Check/API 0–10; GPA tối thiểu nhận hồ sơ, chuẩn thường là 8.0/10 |
 | `capacity` | integer | Check 1–100; số sinh viên có thể nhận |
 | `location` | varchar(200) | Địa điểm |
 | `website` | varchar(500) | Nguồn/trang lab |

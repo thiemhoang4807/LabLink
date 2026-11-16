@@ -12,21 +12,21 @@ from app.services import intelligence as ai
 
 
 @pytest.mark.parametrize("query,operator,threshold", [
-    ("ReactJS, GPA > 3.2 và AI", ">", 3.2),
-    ("GPA >= 3.2", ">=", 3.2),
-    ("GPA trên 3,2", ">", 3.2),
-    ("điểm trung bình tối thiểu 3.0", ">=", 3.0),
-    ("GPA <= 2.8", "<=", 2.8),
+    ("ReactJS, GPA > 8.0 và AI", ">", 8.0),
+    ("GPA >= 8.0", ">=", 8.0),
+    ("GPA trên 8,0", ">", 8.0),
+    ("điểm trung bình tối thiểu 7.5", ">=", 7.5),
+    ("GPA <= 8.0", "<=", 8.0),
 ])
 def test_parse_gpa_operators(query, operator, threshold):
     assert ai.extract_filters(query)["gpa"] == {"operator": operator, "value": threshold}
 
 
 def test_strict_filters_and_aliases():
-    filters = ai.extract_filters("ReactJS, Python, GPA > 3.2 và muốn nghiên cứu AI")
-    record = {"gpa": 3.2, "skills": ["React.js", "Python"], "topics": ["NLP"]}
+    filters = ai.extract_filters("ReactJS, Python, GPA > 8.0 và muốn nghiên cứu AI")
+    record = {"gpa": 8.0, "skills": ["React.js", "Python"], "topics": ["NLP"]}
     assert not ai.matches_filters(record, filters)
-    record["gpa"] = 3.21
+    record["gpa"] = 8.1
     assert ai.matches_filters(record, filters)
     record["skills"] = ["Python"]
     assert not ai.matches_filters(record, filters)
@@ -60,23 +60,23 @@ def test_explicit_or_negation_custom_skills_and_gpa_ranges():
     assert ai.matches_filters({"skills": ["React", "Kubernetes"], "topics": []}, custom)
     assert not ai.matches_filters({"skills": ["React"], "topics": []}, custom)
 
-    ranged = ai.extract_filters("Tìm sinh viên GPA từ 3.2 đến 3.5")
+    ranged = ai.extract_filters("Tìm sinh viên GPA từ 7.5 đến 8.5")
     assert ranged["gpa_conditions"] == [
-        {"operator": ">=", "value": 3.2},
-        {"operator": "<=", "value": 3.5},
+        {"operator": ">=", "value": 7.5},
+        {"operator": "<=", "value": 8.5},
     ]
-    assert not ai.matches_filters({"gpa": 3.8, "skills": [], "topics": []}, ranged)
-    multiple = ai.extract_filters("GPA > 3.2 và GPA < 3.5")
+    assert not ai.matches_filters({"gpa": 9.0, "skills": [], "topics": []}, ranged)
+    multiple = ai.extract_filters("GPA > 7.5 và GPA < 8.5")
     assert len(multiple["gpa_conditions"]) == 2
-    assert not ai.matches_filters({"gpa": 3.8, "skills": [], "topics": []}, multiple)
+    assert not ai.matches_filters({"gpa": 9.0, "skills": [], "topics": []}, multiple)
 
 
 def test_student_gpa_is_checked_against_lab_minimum():
-    query = ai.extract_filters("Tìm lab phù hợp với GPA 3.2 của tôi")
-    eligible = {"type": "lab", "gpa": 3.0, "skills": [], "topics": []}
-    ineligible = {"type": "lab", "gpa": 3.8, "skills": [], "topics": []}
-    assert ai.matches_filters(eligible, query, applicant_gpa=3.2)
-    assert not ai.matches_filters(ineligible, query, applicant_gpa=3.2)
+    query = ai.extract_filters("Tìm lab phù hợp với GPA 8.2 của tôi")
+    eligible = {"type": "lab", "gpa": 8.0, "skills": [], "topics": []}
+    ineligible = {"type": "lab", "gpa": 8.8, "skills": [], "topics": []}
+    assert ai.matches_filters(eligible, query, applicant_gpa=8.2)
+    assert not ai.matches_filters(ineligible, query, applicant_gpa=8.2)
     assert not ai.matches_filters(eligible, query, applicant_gpa=None)
 
 
@@ -98,14 +98,14 @@ def dataset(monkeypatch):
         users = [
             User(name="Lecturer One", email="one@example.test", role="lecturer", password_hash="test", consent_ai=True),
             User(name="Lecturer Two", email="two@example.test", role="lecturer", password_hash="test", consent_ai=True),
-            User(name="Visible Student", email="visible@example.test", role="student", password_hash="test", bio="PRIVATE_BIO_MARKER", gpa=3.4, skills=["ReactJS", "Python"], interests=["AI"], consent_ai=False),
-            User(name="Private Other Lab Student", email="private@example.test", role="student", password_hash="test", gpa=4, skills=["React", "Python"], interests=["AI"], consent_ai=True),
-            User(name="No Application", email="none@example.test", role="student", password_hash="test", gpa=4, skills=["React", "Python"], interests=["AI"], consent_ai=True),
+            User(name="Visible Student", email="visible@example.test", role="student", password_hash="test", bio="PRIVATE_BIO_MARKER", gpa=8.4, skills=["ReactJS", "Python"], interests=["AI"], consent_ai=False),
+            User(name="Private Other Lab Student", email="private@example.test", role="student", password_hash="test", gpa=9.0, skills=["React", "Python"], interests=["AI"], consent_ai=True),
+            User(name="No Application", email="none@example.test", role="student", password_hash="test", gpa=9.0, skills=["React", "Python"], interests=["AI"], consent_ai=True),
         ]
         db.add_all(users)
         db.flush()
-        lab1 = Lab(owner_id=users[0].id, name="NLP Lab", slug="nlp", topics=["NLP"], skills=["React", "Python"], min_gpa=3.2)
-        lab2 = Lab(owner_id=users[1].id, name="AI Lab", slug="ai", topics=["AI"], skills=["React"], min_gpa=3)
+        lab1 = Lab(owner_id=users[0].id, name="NLP Lab", slug="nlp", topics=["NLP"], skills=["React", "Python"], min_gpa=8.0)
+        lab2 = Lab(owner_id=users[1].id, name="AI Lab", slug="ai", topics=["AI"], skills=["React"], min_gpa=7.5)
         db.add_all([lab1, lab2])
         db.flush()
         db.add_all([Application(student_id=users[2].id, lab_id=lab1.id), Application(student_id=users[3].id, lab_id=lab2.id)])
@@ -116,13 +116,13 @@ def dataset(monkeypatch):
 
 def test_lecturer_retrieval_isolated_before_indexing(dataset):
     db, users, _ = dataset
-    result = ai.answer_query(db, users[0], "Tìm sinh viên ReactJS GPA > 3.2 muốn làm AI")
+    result = ai.answer_query(db, users[0], "Tìm sinh viên ReactJS GPA > 8.0 muốn làm AI")
     assert [source["title"] for source in result["sources"]] == ["Visible Student"]
     chunks = db.scalars(select(ResearchChunk)).all()
     assert chunks
     assert {chunk.user_id for chunk in chunks} == {users[2].id}
     assert all("Private Other Lab" not in chunk.content for chunk in chunks)
-    assert not ai.answer_query(db, users[0], "React GPA > 3.4 AI")["sources"]
+    assert not ai.answer_query(db, users[0], "React GPA > 8.5 AI")["sources"]
 
 
 def test_student_only_receives_public_labs(dataset):
@@ -248,7 +248,7 @@ def test_local_cv_retrieval_uses_only_submitted_owned_snapshots(dataset):
 
 def test_match_explains_gpa_gap(dataset):
     _, users, labs = dataset
-    users[2].gpa = 3.1
+    users[2].gpa = 7.5
     result = ai.profile_lab_match(users[2], labs[0])
     assert result["eligible_gpa"] is False
     assert any("thấp hơn" in gap for gap in result["gaps"])

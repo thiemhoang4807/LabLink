@@ -13,7 +13,7 @@ def utcnow():
 
 class User(Base):
     __tablename__ = "users"
-    __table_args__ = (CheckConstraint("role IN ('student', 'lecturer')", name="ck_user_role"), CheckConstraint("gpa IS NULL OR (gpa >= 0 AND gpa <= 4)", name="ck_gpa"))
+    __table_args__ = (CheckConstraint("role IN ('student', 'lecturer')", name="ck_user_role"), CheckConstraint("gpa IS NULL OR (gpa >= 0 AND gpa <= 10)", name="ck_gpa"))
     id: Mapped[int] = mapped_column(primary_key=True)
     name: Mapped[str] = mapped_column(String(120))
     email: Mapped[str] = mapped_column(String(254), unique=True, index=True)
@@ -44,7 +44,7 @@ class LoginSession(Base):
 
 class Lab(Base):
     __tablename__ = "labs"
-    __table_args__ = (CheckConstraint("capacity >= 1 AND capacity <= 100", name="ck_capacity"),)
+    __table_args__ = (CheckConstraint("capacity >= 1 AND capacity <= 100", name="ck_capacity"), CheckConstraint("min_gpa >= 0 AND min_gpa <= 10", name="ck_min_gpa"))
     id: Mapped[int] = mapped_column(primary_key=True)
     owner_id: Mapped[int] = mapped_column(ForeignKey("users.id"), index=True)
     name: Mapped[str] = mapped_column(String(160))

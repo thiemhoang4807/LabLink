@@ -51,7 +51,7 @@ def apply(data: ApplicationInput, user: User = Depends(get_current_user), db: Se
     if not lab.is_open:
         raise HTTPException(409, "Phòng lab hiện tạm ngừng nhận hồ sơ")
     if lab.min_gpa > 0 and (user.gpa is None or user.gpa < lab.min_gpa):
-        raise HTTPException(422, f"Hồ sơ cần GPA hệ 4 từ {lab.min_gpa:g}")
+        raise HTTPException(422, f"Hồ sơ cần GPA thang 10 từ {lab.min_gpa:g}")
     assert_capacity(db, lab)
     duplicate = db.scalar(select(Application.id).where(Application.student_id == user.id, Application.lab_id == lab.id, Application.status.in_(ACTIVE_STATUSES)))
     if duplicate:

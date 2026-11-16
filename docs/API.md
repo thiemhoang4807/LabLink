@@ -97,7 +97,7 @@ Lab ID 1 chỉ là ví dụ, phải lấy ID từ `/api/labs`. Request có thể
 }
 ```
 
-PATCH chỉ đổi trường có mặt trong request. GPA/năm học cho phép null để xóa giá trị; không gửi null thay cho danh sách trống. GPA thang 4; tags tối đa 30 mục, mỗi mục 1–80 ký tự.
+PATCH chỉ đổi trường có mặt trong request. GPA/năm học cho phép null để xóa giá trị; không gửi null thay cho danh sách trống. GPA thang 10; tags tối đa 30 mục, mỗi mục 1–80 ký tự.
 
 Upload dùng `FormData`, trường `kind` là `cv` hoặc `transcript`. Không tự đặt `Content-Type` khi gửi FormData; browser cần tự tạo boundary. Chỉ PDF hợp lệ không mã hóa, tối đa 5 MiB/tệp, 40 trang, tối đa 10 tài liệu/hồ sơ. Parser có timeout 8 giây và giới hạn 50.000 ký tự trích xuất. Tệp scan không có lớp văn bản được chấp nhận nhưng không tự có OCR. Văn bản trích xuất không được trả qua API hồ sơ hoặc dùng cho external AI.
 

@@ -324,7 +324,7 @@ export function Explore() {
                         <Users size={15} />
                         {detail.capacity} chỉ tiêu
                       </span>
-                      <span>GPA cấu hình {detail.min_gpa.toFixed(1)}/4.0</span>
+                      <span>GPA cấu hình {detail.min_gpa.toFixed(1)}/10</span>
                     </div>
                   </div>
                 </div>
