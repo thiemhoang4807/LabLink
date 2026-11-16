@@ -19,12 +19,12 @@ def seed_test_fixtures(db: Session):
                 interests=["Software Engineering", "Data Science"], university="Đại học Demo", consent_ai=False)
     db.add_all([lecturer, other])
     students_data = [
-        ("Nguyễn Hoàng Nam", "student@lablink.demo", 3.6, ["Python", "ReactJS", "SQL", "PyTorch"], ["NLP", "Generative AI"], "Mong muốn xây dựng trợ lý nghiên cứu tiếng Việt có nguồn dẫn rõ ràng."),
-        ("Lê Thảo Vy", "vy@lablink.demo", 3.85, ["Python", "PyTorch", "NLP", "Hugging Face"], ["NLP", "Generative AI"], "Đã thực hiện dự án tìm kiếm ngữ nghĩa và đánh giá RAG."),
-        ("Phạm Đức Huy", "huy@lablink.demo", 3.45, ["Python", "OpenCV", "PyTorch"], ["Computer Vision", "Medical AI"], "Quan tâm mô hình thị giác trong ảnh y tế, thích thực nghiệm có kiểm soát."),
-        ("Trần Ngọc Mai", "mai@lablink.demo", 3.7, ["ReactJS", "TypeScript", "Python", "Git"], ["Software Engineering", "Human Computer Interaction"], "Muốn phát triển sản phẩm nghiên cứu có trải nghiệm người dùng tốt."),
-        ("Võ Minh Khoa", "khoa@lablink.demo", 3.3, ["Python", "SQL", "Pandas", "Statistics"], ["Data Science", "Machine Learning"], "Yêu thích phân tích dữ liệu, thống kê và tính tái lập nghiên cứu."),
-        ("Đặng Bảo Anh", "anh@lablink.demo", 3.9, ["Python", "PyTorch", "ReactJS", "NLP"], ["NLP", "AI"], "Đã xây dựng chatbot hỗ trợ sinh viên và cần hướng dẫn đánh giá mô hình."),
+        ("Nguyễn Hoàng Nam", "student@lablink.demo", 8.5, ["Python", "ReactJS", "SQL", "PyTorch"], ["NLP", "Generative AI"], "Mong muốn xây dựng trợ lý nghiên cứu tiếng Việt có nguồn dẫn rõ ràng."),
+        ("Lê Thảo Vy", "vy@lablink.demo", 9.2, ["Python", "PyTorch", "NLP", "Hugging Face"], ["NLP", "Generative AI"], "Đã thực hiện dự án tìm kiếm ngữ nghĩa và đánh giá RAG."),
+        ("Phạm Đức Huy", "huy@lablink.demo", 8.0, ["Python", "OpenCV", "PyTorch"], ["Computer Vision", "Medical AI"], "Quan tâm mô hình thị giác trong ảnh y tế, thích thực nghiệm có kiểm soát."),
+        ("Trần Ngọc Mai", "mai@lablink.demo", 8.8, ["ReactJS", "TypeScript", "Python", "Git"], ["Software Engineering", "Human Computer Interaction"], "Muốn phát triển sản phẩm nghiên cứu có trải nghiệm người dùng tốt."),
+        ("Võ Minh Khoa", "khoa@lablink.demo", 7.8, ["Python", "SQL", "Pandas", "Statistics"], ["Data Science", "Machine Learning"], "Yêu thích phân tích dữ liệu, thống kê và tính tái lập nghiên cứu."),
+        ("Đặng Bảo Anh", "anh@lablink.demo", 9.5, ["Python", "PyTorch", "ReactJS", "NLP"], ["NLP", "AI"], "Đã xây dựng chatbot hỗ trợ sinh viên và cần hướng dẫn đánh giá mô hình."),
     ]
     students = []
     for name, email, gpa, skills, interests, bio in students_data:
@@ -36,22 +36,22 @@ def seed_test_fixtures(db: Session):
     lab_data = [
         (lecturer, "Language & Knowledge Lab", "language-knowledge", "Biến dữ liệu thành tri thức. Cùng xây dựng AI hiểu tiếng Việt.",
          "Nhóm nghiên cứu xử lý ngôn ngữ tự nhiên, truy xuất tăng cường sinh và đánh giá độ tin cậy của LLM. Sinh viên tham gia đọc bài báo hàng tuần, xây dựng bộ dữ liệu và phát triển prototype có khả năng kiểm chứng. Ưu tiên tinh thần học hỏi và khả năng làm việc nhóm.",
-         ["NLP", "Generative AI", "Information Retrieval"], ["Python", "PyTorch", "NLP"], 3.2, 6, "Tòa A · Phòng 402"),
+         ["NLP", "Generative AI", "Information Retrieval"], ["Python", "PyTorch", "NLP"], 8.0, 6, "Tòa A · Phòng 402"),
         (lecturer, "Vision Intelligence Lab", "vision-intelligence", "Khám phá thị giác máy tính và các mô hình học sâu ứng dụng.",
          "Nghiên cứu nhận dạng hình ảnh, phân đoạn ảnh y tế và học đa phương thức. Nhóm hướng dẫn cách thiết kế thực nghiệm, quản lý dữ liệu và trình bày kết quả khoa học.",
-         ["Computer Vision", "Medical AI", "Deep Learning"], ["Python", "OpenCV", "PyTorch"], 3.0, 5, "Tòa B · Phòng 305"),
+         ["Computer Vision", "Medical AI", "Deep Learning"], ["Python", "OpenCV", "PyTorch"], 8.0, 5, "Tòa B · Phòng 305"),
         (lecturer, "Human–AI Interaction Lab", "human-ai", "Thiết kế AI dễ hiểu, hữu ích và lấy con người làm trung tâm.",
          "Khảo sát trải nghiệm người dùng trong sản phẩm AI, giải thích mô hình và thiết kế giao diện tương tác. Kết hợp phương pháp nghiên cứu định tính với prototype web.",
-         ["Human Computer Interaction", "AI", "UX Research"], ["ReactJS", "TypeScript", "Python"], 2.8, 4, "Tòa A · Phòng 501"),
+         ["Human Computer Interaction", "AI", "UX Research"], ["ReactJS", "TypeScript", "Python"], 7.5, 4, "Tòa A · Phòng 501"),
         (other, "Software Systems Lab", "software-systems", "Xây dựng hệ thống phần mềm đáng tin cậy từ ý tưởng tới vận hành.",
          "Tập trung kiểm thử tự động, kiến trúc dịch vụ, DevOps và công cụ hỗ trợ lập trình viên. Sinh viên phát triển sản phẩm thực tế và đo lường chất lượng phần mềm.",
-         ["Software Engineering", "Cloud Computing"], ["ReactJS", "TypeScript", "Git", "SQL"], 3.0, 6, "Tòa C · Phòng 201"),
+         ["Software Engineering", "Cloud Computing"], ["ReactJS", "TypeScript", "Git", "SQL"], 8.0, 6, "Tòa C · Phòng 201"),
         (other, "Data & Decision Lab", "data-decision", "Tìm quy luật trong dữ liệu để hỗ trợ những quyết định tốt hơn.",
          "Nghiên cứu phân tích dữ liệu, học máy có giám sát và dự báo chuỗi thời gian. Chú trọng thống kê, khả năng giải thích và đánh giá mô hình công bằng.",
-         ["Data Science", "Machine Learning", "Statistics"], ["Python", "SQL", "Pandas", "Statistics"], 3.1, 5, "Tòa B · Phòng 204"),
+         ["Data Science", "Machine Learning", "Statistics"], ["Python", "SQL", "Pandas", "Statistics"], 8.0, 5, "Tòa B · Phòng 204"),
         (other, "Secure Computing Lab", "secure-computing", "Bảo vệ dữ liệu, ứng dụng và các hệ thống kết nối.",
          "Nghiên cứu bảo mật ứng dụng, quyền riêng tư dữ liệu và phát hiện bất thường. Sinh viên thực hành phân tích lỗ hổng trên hệ thống thử nghiệm được cấp phép.",
-         ["Cybersecurity", "Privacy", "Software Engineering"], ["Python", "Linux", "Networking"], 3.0, 4, "Tòa C · Phòng 403"),
+         ["Cybersecurity", "Privacy", "Software Engineering"], ["Python", "Linux", "Networking"], 8.0, 4, "Tòa C · Phòng 403"),
     ]
     labs = []
     for owner, name, slug, summary, description, topics, skills, min_gpa, capacity, location in lab_data:

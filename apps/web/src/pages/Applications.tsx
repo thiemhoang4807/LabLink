@@ -526,7 +526,7 @@ export function Applications() {
                               GPA:{" "}
                               <strong>
                                 {a.student_gpa != null
-                                  ? `${a.student_gpa.toFixed(2)} / 4.0`
+                                  ? `${a.student_gpa.toFixed(2)} / 10`
                                   : "Chưa cập nhật"}
                               </strong>
                             </span>

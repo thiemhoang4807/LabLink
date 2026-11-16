@@ -54,7 +54,7 @@ def test_registration_validation_and_role_cannot_be_patched(client):
     assert "SameSite=lax" in response.headers["set-cookie"]
     assert response.json()["user"]["consent_ai"] is False
     assert client.patch("/api/profile", json={"role": "lecturer"}).status_code == 422
-    assert client.patch("/api/profile", json={"gpa": 4.2}).status_code == 422
+    assert client.patch("/api/profile", json={"gpa": 10.2}).status_code == 422
     assert client.patch("/api/profile", json={"website": "javascript:alert(1)"}).status_code == 422
     assert client.patch("/api/profile", json={"skills": ["Python", "python", " ReactJS "]}).json()["skills"] == ["Python", "ReactJS"]
     assert client.post("/api/auth/register", json=payload).status_code == 409
@@ -129,12 +129,12 @@ def test_student_withdraw_and_reapply(client, login):
 
 def test_gpa_and_capacity_validation(client, login):
     login()
-    assert client.patch("/api/profile", json={"gpa": 2.0}).status_code == 200
+    assert client.patch("/api/profile", json={"gpa": 6.0}).status_code == 200
     assert client.post("/api/applications", json={"lab_id": 1, "cover_letter": "Em mong muốn được tham gia nghiên cứu tại phòng lab."}).status_code == 422
     login("lecturer@lablink.demo")
     assert client.patch("/api/labs/3", json={"capacity": 1}).status_code == 200
     login()
-    client.patch("/api/profile", json={"gpa": 3.6})
+    client.patch("/api/profile", json={"gpa": 8.5})
     assert client.post("/api/applications", json={"lab_id": 3, "cover_letter": "Em mong muốn được tham gia nghiên cứu tại phòng lab."}).status_code == 409
 
 
@@ -218,7 +218,7 @@ def test_withdrawal_hides_live_profile_and_attachments_from_lecturer(client, log
     db.add(ApplicationDocument(application_id=own["id"], document_id=document.id))
     db.commit()
     assert client.patch(f"/api/applications/{own['id']}/status", json={"status": "withdrawn"}).status_code == 200
-    changed = client.patch("/api/profile", json={"name": "PRIVATE NEW NAME", "skills": ["PRIVATE_NEW_SKILL"], "gpa": 3.91})
+    changed = client.patch("/api/profile", json={"name": "PRIVATE NEW NAME", "skills": ["PRIVATE_NEW_SKILL"], "gpa": 8.9})
     assert changed.status_code == 200
     # The student's own history continues to include their own profile.
     student_view = next(a for a in client.get("/api/applications").json() if a["id"] == own["id"])

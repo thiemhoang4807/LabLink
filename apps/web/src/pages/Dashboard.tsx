@@ -34,7 +34,7 @@ export function Dashboard() {
       label: "Thông tin cá nhân & GPA",
       sub:
         user.gpa != null
-          ? `Tự khai · GPA ${user.gpa.toFixed(2)}/4.0`
+          ? `Tự khai · GPA ${user.gpa.toFixed(2)}/10`
           : "Chưa cập nhật GPA · Bấm để bổ sung",
       done: hasPersonal,
     },
@@ -71,7 +71,7 @@ export function Dashboard() {
 
   const topMatchScore = matches.length ? Math.round(Math.max(...matches.map((m) => m.score))) : null;
   const skillMatchPercent = percent;
-  const gpaMatchPercent = user.gpa != null ? Math.round((user.gpa / 4) * 100) : 0;
+  const gpaMatchPercent = user.gpa != null ? Math.round((user.gpa / 10) * 100) : 0;
 
   const openLabsCount = labs.filter((l) =>
     lecturer ? l.owner_id === user.id : l.is_open,
@@ -266,9 +266,9 @@ export function Dashboard() {
           <div className="engine-metric">
             <div className="engine-metric-row">
               <span>
-                GPA tự khai (thang 4.0)
+                GPA tự khai (thang 10)
               </span>
-              <strong>{user.gpa != null ? `${user.gpa.toFixed(2)} / 4.0` : "Chưa khai"}</strong>
+              <strong>{user.gpa != null ? `${user.gpa.toFixed(2)} / 10` : "Chưa khai"}</strong>
             </div>
             <div className="engine-bar">
               <span style={{ width: `${gpaMatchPercent}%` }} />

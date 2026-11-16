@@ -223,7 +223,7 @@ try {
   const lab = await api(lecturerContext, 'POST', '/labs', {
     name: labName, summary: 'Fictitious NLP lab for automated end-to-end verification.',
     description: 'Research natural language processing and retrieval augmented generation using Python and ReactJS.',
-    topics: ['NLP', 'AI'], skills: ['Python', 'ReactJS'], min_gpa: 3.2, capacity: 2, location: 'Fictitious test room',
+    topics: ['NLP', 'AI'], skills: ['Python', 'ReactJS'], min_gpa: 8.0, capacity: 2, location: 'Fictitious test room',
   });
   const paper = await api(lecturerContext, 'POST', `/labs/${lab.id}/publications`, {
     title: 'Fictitious RAG evaluation paper', abstract: 'NLP and Python evaluation of retrieval augmented generation.', year: 2026,
@@ -232,7 +232,7 @@ try {
   const lowScoreLab = await api(lecturerContext, 'POST', '/labs', {
     name: `E2E One Percent Match ${shortId}`, summary: 'Synthetic score boundary fixture.',
     topics: ['Robotics'], skills: ['Python', ...Array.from({ length: 29 }, (_, index) => `CustomSkill${index}`)],
-    min_gpa: 4, capacity: 2,
+    min_gpa: 10, capacity: 2,
   });
   const registration = await api(studentContext, 'POST', '/auth/register', {
     name: 'E2E Student', email: `student-${shortId}@example.test`, password, role: 'student',
@@ -252,34 +252,34 @@ try {
   await studentPage.getByLabel('Trường / Đơn vị').fill('Fictitious Test University');
   await studentPage.getByLabel('Ngành học / Chuyên môn').fill('Computer Science');
   await studentPage.getByRole('combobox', { name: /^Năm học/ }).selectOption('3');
-  await studentPage.getByLabel('GPA (thang 4.0)', { exact: true }).fill('3.75');
+  await studentPage.getByLabel(/GPA/i).fill('8.5');
   await studentPage.getByLabel('Giới thiệu bản thân', { exact: true }).fill('Fictitious student interested in reproducible NLP research.');
   await studentPage.getByLabel('Kỹ năng hiện có', { exact: true }).fill('Python, ReactJS, SQL');
   await studentPage.getByLabel('Chủ đề nghiên cứu quan tâm', { exact: true }).fill('NLP, AI');
   const saved = await expectMutation(studentPage, '/api/profile', 'PATCH', () => studentPage.getByRole('button', { name: 'Lưu thay đổi', exact: true }).click());
   assert.equal(saved.name, studentName);
-  assert.equal(saved.gpa, 3.75);
+  assert.equal(saved.gpa, 8.5);
   assert.equal(saved.consent_ai, false);
   await studentPage.getByRole('status').filter({ hasText: 'Đã lưu hồ sơ' }).waitFor();
   checked('Student profile saved through UI, including GPA, skills and local-only consent');
 
   const pdfPath = path.join(artifactDir, 'fictitious-cv.pdf');
   await writeFile(pdfPath, pdfFixture());
-  await studentPage.getByLabel('GPA (thang 4.0)', { exact: true }).fill('3.9');
+  await studentPage.getByLabel(/GPA/i).fill('9.0');
   await studentPage.getByLabel('Kỹ năng hiện có', { exact: true }).fill('Python, ReactJS, DraftTag');
   const firstDocument = await expectMutation(studentPage, '/api/documents', 'POST', () => studentPage.locator('input[type="file"]').setInputFiles(pdfPath));
   assert.equal(firstDocument.kind, 'cv');
   const firstDocumentRow = studentPage.locator('.document-row').filter({ hasText: 'fictitious-cv.pdf' });
   await firstDocumentRow.waitFor();
-  assert.equal(await studentPage.getByLabel('GPA (thang 4.0)', { exact: true }).inputValue(), '3.9');
+  assert.equal(await studentPage.getByLabel(/GPA/i).inputValue(), '9.0');
   assert.equal(await studentPage.getByLabel('Kỹ năng hiện có', { exact: true }).inputValue(), 'Python, ReactJS, DraftTag');
   await expectMutation(studentPage, `/api/documents/${firstDocument.id}`, 'DELETE', () => firstDocumentRow.getByRole('button', { name: `Xóa ${firstDocument.filename}`, exact: true }).click());
-  assert.equal(await studentPage.getByLabel('GPA (thang 4.0)', { exact: true }).inputValue(), '3.9');
+  assert.equal(await studentPage.getByLabel(/GPA/i).inputValue(), '9.0');
   assert.equal(await studentPage.getByLabel('Kỹ năng hiện có', { exact: true }).inputValue(), 'Python, ReactJS, DraftTag');
   const document = await expectMutation(studentPage, '/api/documents', 'POST', () => studentPage.locator('input[type="file"]').setInputFiles(pdfPath));
   assert.equal(document.kind, 'cv');
   await studentPage.locator('.document-row').filter({ hasText: 'fictitious-cv.pdf' }).waitFor();
-  await studentPage.getByLabel('GPA (thang 4.0)', { exact: true }).fill('3.75');
+  await studentPage.getByLabel(/GPA/i).fill('8.5');
   await studentPage.getByLabel('Kỹ năng hiện có', { exact: true }).fill('Python, ReactJS, SQL');
   await expectMutation(studentPage, '/api/profile', 'PATCH', () => studentPage.getByRole('button', { name: 'Lưu thay đổi', exact: true }).click());
   await studentPage.screenshot({ path: path.join(artifactDir, 'student-profile.png'), fullPage: true });

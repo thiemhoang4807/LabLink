@@ -314,11 +314,11 @@ def profile_lab_match(student: User, lab: Lab) -> dict:
     if shared_skill_labels:
         reasons.append("Kỹ năng phù hợp: " + ", ".join(shared_skill_labels))
     if eligible_gpa:
-        reasons.append(f"GPA {student.gpa:g}/4 đạt mức tối thiểu {lab.min_gpa:g}/4")
+        reasons.append(f"GPA {student.gpa:g}/10 đạt mức tối thiểu {lab.min_gpa:g}/10")
     elif student.gpa is None:
         gaps.append("Chưa khai báo GPA; chưa xác định điều kiện học lực")
     else:
-        gaps.append(f"GPA {student.gpa:g}/4 thấp hơn mức tối thiểu {lab.min_gpa:g}/4")
+        gaps.append(f"GPA {student.gpa:g}/10 thấp hơn mức tối thiểu {lab.min_gpa:g}/10")
     if missing_labels:
         gaps.append("Cần bổ sung: " + ", ".join(missing_labels))
     if not shared_topics:
@@ -507,7 +507,7 @@ def answer_query(db: Session, actor: User, message: str) -> dict:
     db.commit()
     sources = []
     for row in ranked:
-        source = {"id": row["id"], "entity_id": row["source_id"], "title": row["title"], "type": row["type"], "url": row["url"], "excerpt": (f"GPA {'tối thiểu ' if row['type'] == 'lab' else ''}{row['gpa'] if row['gpa'] is not None else 'chưa khai báo'}/4. Kỹ năng: {', '.join(row['skills']) or 'chưa khai báo'}. Hướng nghiên cứu: {', '.join(row['topics']) or 'chưa khai báo'}."), "score": row["score"]}
+        source = {"id": row["id"], "entity_id": row["source_id"], "title": row["title"], "type": row["type"], "url": row["url"], "excerpt": (f"GPA {'tối thiểu ' if row['type'] == 'lab' else ''}{row['gpa'] if row['gpa'] is not None else 'chưa khai báo'}/10. Kỹ năng: {', '.join(row['skills']) or 'chưa khai báo'}. Hướng nghiên cứu: {', '.join(row['topics']) or 'chưa khai báo'}."), "score": row["score"]}
         if row["type"] == "lab":
             papers = [(len(query_tokens.intersection(lexical_tokens(paper["title"] + " " + paper["abstract"]))), paper) for paper in row.get("publications", [])]
             if papers and max(item[0] for item in papers) > 0:

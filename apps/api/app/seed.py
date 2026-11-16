@@ -15,20 +15,32 @@ DEMO_NOTICE = "Thông tin tuyển (GPA, chỉ tiêu, trạng thái) và kỹ nă
 def seed_uit_catalogue(db: Session) -> None:
     """Idempotently add directory labs, without changing any existing lab or account."""
     for item in UIT_LABS_METADATA:
-        if db.scalar(select(Lab.id).where(Lab.slug == item["id"])) is not None:
-            continue
         email = "lecturer@lablink.demo" if item["id"] == "nlpuit" else "lecturer2@lablink.demo" if item["id"] == "asic" else f"{item['id']}@lablink.demo"
         owner = db.scalar(select(User).where(User.email == email))
         if owner is None:
-            owner = User(name="Tài khoản DEMO LabLink", email=email, role="lecturer", password_hash=hash_password(DEMO_PASSWORD),
-                         bio="Tài khoản giả lập để trải nghiệm LabLink; không phải tài khoản do giảng viên UIT xác nhận.",
-                         skills=item["skills_suggested"], interests=[item["field"]], university="UIT", consent_ai=False)
+            owner = User(name=item["supervisor"], email=email, role="lecturer", password_hash=hash_password(DEMO_PASSWORD),
+                         bio=f"Trưởng nhóm nghiên cứu {item['name']} tại Trường ĐH Công nghệ Thông tin (UIT).",
+                         skills=item["skills_suggested"], interests=[item["field"]], university="Trường ĐH Công nghệ Thông tin - ĐHQG-HCM", consent_ai=False)
             db.add(owner)
             db.flush()
-        db.add(Lab(owner_id=owner.id, name=item["name"], slug=item["id"], summary=item["field"],
-                   description=f"{item['field']}\nTrưởng nhóm theo danh sách UIT: {item['supervisor']}\nNguồn: {item['source_url']}\n{DEMO_NOTICE}",
-                   topics=[item["field"]], skills=item["skills_suggested"], min_gpa=2.8, capacity=item["demo_capacity"],
-                   location="Chưa cập nhật", website=item["website"], is_open=True))
+        elif owner.name == "Tài khoản DEMO LabLink":
+            owner.name = item["supervisor"]
+            owner.bio = f"Trưởng nhóm nghiên cứu {item['name']} tại Trường ĐH Công nghệ Thông tin (UIT)."
+            owner.university = "Trường ĐH Công nghệ Thông tin - ĐHQG-HCM"
+
+        lab = db.scalar(select(Lab).where(Lab.slug == item["id"]))
+        if lab is None:
+            db.add(Lab(owner_id=owner.id, name=item["name"], slug=item["id"], summary=item.get("description", item["field"])[:500],
+                       description=f"{item.get('description', item['field'])}\nTrưởng nhóm theo danh sách UIT: {item['supervisor']}\nĐịa điểm: {item.get('location', 'Trường ĐH Công nghệ Thông tin - ĐHQG-HCM')}\nNguồn: {item['source_url']}\n{DEMO_NOTICE}",
+                       topics=[item["field"]], skills=item["skills_suggested"], min_gpa=float(item.get("min_gpa", 8.0)), capacity=item["demo_capacity"],
+                       location=item.get("location", "Trường ĐH Công nghệ Thông tin - ĐHQG-HCM"), website=item["website"], is_open=True))
+        else:
+            lab.name = item["name"]
+            lab.summary = item.get("description", item["field"])[:500]
+            lab.description = f"{item.get('description', item['field'])}\nTrưởng nhóm theo danh sách UIT: {item['supervisor']}\nĐịa điểm: {item.get('location', 'Trường ĐH Công nghệ Thông tin - ĐHQG-HCM')}\nNguồn: {item['source_url']}\n{DEMO_NOTICE}"
+            lab.min_gpa = float(item.get("min_gpa", 8.0))
+            lab.location = item.get("location", "Trường ĐH Công nghệ Thông tin - ĐHQG-HCM")
+            lab.website = item["website"]
     db.flush()
 
 
@@ -37,12 +49,12 @@ def seed_demo(db: Session) -> None:
         return
     seed_uit_catalogue(db)
     students_data = [
-        ("DEMO · Nguyễn Hoàng Nam", "student@lablink.demo", 3.6, ["Python", "ReactJS", "SQL", "PyTorch"], ["NLP", "Generative AI"], "Hồ sơ sinh viên giả lập để trình diễn tìm kiếm và ứng tuyển."),
-        ("DEMO · Lê Thảo Vy", "vy@lablink.demo", 3.85, ["Python", "PyTorch", "NLP", "Hugging Face"], ["NLP", "Generative AI"], "Hồ sơ giả lập; dự án và thông tin trong hồ sơ không phải dữ liệu người thật."),
-        ("DEMO · Phạm Đức Huy", "huy@lablink.demo", 3.45, ["Python", "OpenCV", "PyTorch"], ["Computer Vision", "Medical AI"], "Hồ sơ giả lập để minh họa lọc chủ đề nghiên cứu."),
-        ("DEMO · Trần Ngọc Mai", "mai@lablink.demo", 3.7, ["ReactJS", "TypeScript", "Python", "Git"], ["Software Engineering", "Human Computer Interaction"], "Hồ sơ giả lập để minh họa gợi ý kỹ năng."),
-        ("DEMO · Võ Minh Khoa", "khoa@lablink.demo", 3.3, ["Python", "SQL", "Pandas", "Statistics"], ["Data Science", "Machine Learning"], "Hồ sơ giả lập để minh họa lọc GPA và kỹ năng."),
-        ("DEMO · Đặng Bảo Anh", "anh@lablink.demo", 3.9, ["Python", "PyTorch", "ReactJS", "NLP"], ["NLP", "AI"], "Hồ sơ giả lập để minh họa pipeline tuyển chọn."),
+        ("DEMO · Nguyễn Hoàng Nam", "student@lablink.demo", 8.5, ["Python", "ReactJS", "SQL", "PyTorch"], ["NLP", "Generative AI"], "Hồ sơ sinh viên giả lập để trình diễn tìm kiếm và ứng tuyển."),
+        ("DEMO · Lê Thảo Vy", "vy@lablink.demo", 9.2, ["Python", "PyTorch", "NLP", "Hugging Face"], ["NLP", "Generative AI"], "Hồ sơ giả lập; dự án và thông tin trong hồ sơ không phải dữ liệu người thật."),
+        ("DEMO · Phạm Đức Huy", "huy@lablink.demo", 8.0, ["Python", "OpenCV", "PyTorch"], ["Computer Vision", "Medical AI"], "Hồ sơ giả lập để minh họa lọc chủ đề nghiên cứu."),
+        ("DEMO · Trần Ngọc Mai", "mai@lablink.demo", 8.8, ["ReactJS", "TypeScript", "Python", "Git"], ["Software Engineering", "Human Computer Interaction"], "Hồ sơ giả lập để minh họa gợi ý kỹ năng."),
+        ("DEMO · Võ Minh Khoa", "khoa@lablink.demo", 7.8, ["Python", "SQL", "Pandas", "Statistics"], ["Data Science", "Machine Learning"], "Hồ sơ giả lập để minh họa lọc GPA và kỹ năng."),
+        ("DEMO · Đặng Bảo Anh", "anh@lablink.demo", 9.5, ["Python", "PyTorch", "ReactJS", "NLP"], ["NLP", "AI"], "Hồ sơ giả lập để minh họa pipeline tuyển chọn."),
     ]
     students = []
     for name, email, gpa, skills, interests, bio in students_data:

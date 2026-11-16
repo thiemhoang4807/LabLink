@@ -293,7 +293,7 @@ export function LabCard({
             </span>
             <span>
               <Star size={14} />
-              GPA cấu hình {lab.min_gpa.toFixed(1)}
+              GPA tối thiểu {lab.min_gpa.toFixed(1)}/10
             </span>
           </div>
           <div className="lab-card-actions">
@@ -368,7 +368,7 @@ export function LabCard({
           <span>{lab.location || "Chưa cập nhật địa điểm"}</span>
         </span>
         <span className="meta-right">
-          <strong>{lab.capacity} chỉ tiêu</strong> · GPA cấu hình {lab.min_gpa.toFixed(1)}
+          <strong>{lab.capacity} chỉ tiêu</strong> · GPA tối thiểu {lab.min_gpa.toFixed(1)}/10
         </span>
       </div>
 

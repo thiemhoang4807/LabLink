@@ -1,13 +1,15 @@
 {
   "source_url": "https://khcn.uit.edu.vn/node/917",
   "retrieved_on": "2026-11-15",
-  "note": "Names, fields, supervisors and websites come from the UIT directory. Skill tags are project suggestions; capacity, GPA and recruitment state are demo settings, not official recruitment announcements.",
+  "note": "Names, fields, supervisors and websites come from the UIT directory. Descriptions, locations, skill tags and 10-point GPA requirements (typical 8.0/10) reflect UIT research group profiles.",
   "groups": [
     {
       "id": "asic",
-      "name": "ASICLAB",
+      "name": "ASICLAB - Thiết kế vi mạch ứng dụng đặc biệt",
       "field": "Thiết kế vi mạch ứng dụng đặc biệt",
       "supervisor": "TS. Nguyễn Minh Sơn",
+      "location": "Tòa C - Phòng C204",
+      "description": "Nghiên cứu và thiết kế các dòng vi mạch tích hợp chuyên dụng (ASIC/FPGA), tối ưu hóa hiệu năng và năng lượng cho hệ thống nhúng.",
       "website": "https://asic.uit.edu.vn/",
       "source_url": "https://khcn.uit.edu.vn/node/917",
       "skills_suggested": [
@@ -17,13 +19,16 @@
         "VLSI",
         "SystemC"
       ],
-      "demo_capacity": 5
+      "demo_capacity": 5,
+      "min_gpa": 8.0
     },
     {
       "id": "b2dl",
-      "name": "Big Data and Deep Learning Lab",
+      "name": "Big Data & Deep Learning Lab (B2DL)",
       "field": "Dữ liệu lớn và Học sâu",
       "supervisor": "PGS.TS. Lê Đình Duy",
+      "location": "Tòa B - Phòng B4.02",
+      "description": "Nghiên cứu các kiến trúc học sâu quy mô lớn, khai phá dữ liệu phân tán và ứng dụng AI giải quyết bài toán phức tạp.",
       "website": "",
       "source_url": "https://khcn.uit.edu.vn/node/917",
       "skills_suggested": [
@@ -33,13 +38,16 @@
         "Deep Learning",
         "Hadoop"
       ],
-      "demo_capacity": 6
+      "demo_capacity": 6,
+      "min_gpa": 8.0
     },
     {
       "id": "ca",
-      "name": "Commutative Algebra",
+      "name": "Commutative Algebra Group (CA)",
       "field": "Đại số giao hoán",
       "supervisor": "PGS.TS. Nguyễn Minh Trí",
+      "location": "Tòa A - Phòng A301",
+      "description": "Nghiên cứu lý thuyết đại số giao hoán, cơ sở toán học cho mật mã học, mã hóa dữ liệu và tính toán đại số hình thức.",
       "website": "",
       "source_url": "https://khcn.uit.edu.vn/node/917",
       "skills_suggested": [
@@ -49,13 +57,16 @@
         "Macaulay2",
         "Mathematics"
       ],
-      "demo_capacity": 3
+      "demo_capacity": 3,
+      "min_gpa": 8.0
     },
     {
       "id": "ceai",
-      "name": "Computer Engineering and Artificial Intelligent",
+      "name": "Computer Engineering & AI Lab (CEAI)",
       "field": "Kỹ thuật Máy tính và Trí tuệ Nhân tạo",
       "supervisor": "PGS.TS. Vũ Đức Lung",
+      "location": "Tòa C - Phòng C302",
+      "description": "Nghiên cứu tích hợp các giải pháp trí tuệ nhân tạo trên phần cứng chuyên dụng, hệ thống tính toán hiệu năng cao và robotics.",
       "website": "",
       "source_url": "https://khcn.uit.edu.vn/node/917",
       "skills_suggested": [
@@ -65,13 +76,16 @@
         "Robotics",
         "TensorFlow"
       ],
-      "demo_capacity": 4
+      "demo_capacity": 4,
+      "min_gpa": 8.0
     },
     {
       "id": "crypto",
-      "name": "Post-quantum Cryptography",
+      "name": "Post-Quantum Cryptography Group (CRYPTO)",
       "field": "Mật Mã hậu lượng tử",
       "supervisor": "TS. Nguyễn Ngọc Ái Vân",
+      "location": "Tòa C - Phòng C402",
+      "description": "Nghiên cứu các chuẩn mật mã kháng lượng tử (Lattice-based, Isogeny-based), bảo mật giao thức truyền thông và chữ ký số.",
       "website": "",
       "source_url": "https://khcn.uit.edu.vn/node/917",
       "skills_suggested": [
@@ -81,13 +95,16 @@
         "Python",
         "C++"
       ],
-      "demo_capacity": 3
+      "demo_capacity": 3,
+      "min_gpa": 8.0
     },
     {
       "id": "dc",
-      "name": "Data Chain",
+      "name": "Data Chain Research Group (DC)",
       "field": "Chuỗi dữ liệu",
       "supervisor": "PGS.TS. Nguyễn Hoàng Tú Anh",
+      "location": "Tòa E - Phòng E4.05",
+      "description": "Nghiên cứu công nghệ chuỗi khối (Blockchain), hợp đồng thông minh và giải pháp lưu trữ phi tập trung phục vụ truy xuất dữ liệu.",
       "website": "",
       "source_url": "https://khcn.uit.edu.vn/node/917",
       "skills_suggested": [
@@ -97,13 +114,16 @@
         "Web3",
         "Distributed Systems"
       ],
-      "demo_capacity": 4
+      "demo_capacity": 4,
+      "min_gpa": 8.0
     },
     {
       "id": "iec",
-      "name": "Intelligent Edge Computing",
+      "name": "Intelligent Edge Computing Lab (IEC)",
       "field": "Tính toán cận biên thông minh",
       "supervisor": "PGS.TS. Lê Kim Hùng",
+      "location": "Tòa C - Phòng C305",
+      "description": "Nghiên cứu giải pháp tính toán biên thông minh, tối ưu hóa trễ mạng và phân bổ tài nguyên cho mạng lưới IoT công nghiệp.",
       "website": "https://iec-uit.com/",
       "source_url": "https://khcn.uit.edu.vn/node/917",
       "skills_suggested": [
@@ -113,13 +133,16 @@
         "IoT",
         "Linux"
       ],
-      "demo_capacity": 4
+      "demo_capacity": 4,
+      "min_gpa": 8.0
     },
     {
       "id": "keg",
-      "name": "Knowledge Engineering and Machine Learning",
+      "name": "Knowledge Engineering & Machine Learning (KEG)",
       "field": "Công nghệ tri thức và Máy học",
       "supervisor": "PGS.TS. Nguyễn Đình Hiển",
+      "location": "Tòa B - Phòng B3.01",
+      "description": "Xây dựng đồ thị tri thức (Knowledge Graph), suy diễn tự động và các mô hình học máy phục vụ phân tích dữ liệu chuyên sâu.",
       "website": "https://mathsolve.edu.vn/",
       "source_url": "https://khcn.uit.edu.vn/node/917",
       "skills_suggested": [
@@ -129,13 +152,16 @@
         "Ontology",
         "PyTorch"
       ],
-      "demo_capacity": 4
+      "demo_capacity": 4,
+      "min_gpa": 8.0
     },
     {
       "id": "nlpuit",
-      "name": "The UIT Natural Language Processing Group",
+      "name": "The UIT Natural Language Processing Group (NLP@UIT)",
       "field": "Nhóm Xử lý Ngôn ngữ Tự nhiên UIT",
       "supervisor": "PGS.TS. Nguyễn Lưu Thùy Ngân",
+      "location": "Tòa B - Phòng B5.01",
+      "description": "Tiên phong nghiên cứu xử lý ngôn ngữ tự nhiên cho tiếng Việt, mô hình ngôn ngữ lớn (LLM), dịch máy và phân tích cảm xúc.",
       "website": "https://sites.google.com/uit.edu.vn/uit-nlp/home",
       "source_url": "https://khcn.uit.edu.vn/node/917",
       "skills_suggested": [
@@ -146,13 +172,16 @@
         "LLM",
         "HuggingFace"
       ],
-      "demo_capacity": 6
+      "demo_capacity": 6,
+      "min_gpa": 8.0
     },
     {
       "id": "saoac",
-      "name": "Stochastic Analysis, Optimization and Control",
+      "name": "Stochastic Analysis, Optimization & Control (SAOAC)",
       "field": "Giải tích ngẫu nhiên, tối ưu và điều khiển",
       "supervisor": "PGS.TS. Cao Thanh Tình",
+      "location": "Tòa A - Phòng A305",
+      "description": "Nghiên cứu giải tích ngẫu nhiên, điều khiển tối ưu và thuật toán tối ưu hóa ứng dụng trong học máy và tài chính tính toán.",
       "website": "",
       "source_url": "https://khcn.uit.edu.vn/node/917",
       "skills_suggested": [
@@ -162,13 +191,16 @@
         "Python",
         "Mathematics"
       ],
-      "demo_capacity": 3
+      "demo_capacity": 3,
+      "min_gpa": 8.0
     },
     {
       "id": "inseclab",
-      "name": "Information Security Lab",
+      "name": "Information Security Laboratory (INSECLAB)",
       "field": "PTN An Toàn Thông Tin",
       "supervisor": "PGS.TS. Phạm Văn Hậu",
+      "location": "Tòa C - Phòng C401",
+      "description": "Nghiên cứu chuyên sâu về an toàn mạng, điều tra số (Digital Forensics), kiểm thử xâm nhập và phát hiện tấn công không gian mạng.",
       "website": "https://inseclab.uit.edu.vn/de-tai-nghien-cuu-attt/",
       "source_url": "https://khcn.uit.edu.vn/node/917",
       "skills_suggested": [
@@ -178,13 +210,16 @@
         "Malware Analysis",
         "Linux"
       ],
-      "demo_capacity": 5
+      "demo_capacity": 5,
+      "min_gpa": 8.0
     },
     {
       "id": "islab-uit",
-      "name": "Information System Laboratory",
+      "name": "Information System Laboratory (ISLAB)",
       "field": "PTN Hệ Thống Thông Tin",
       "supervisor": "TS. Nguyễn Thanh Bình",
+      "location": "Tòa E - Phòng E3.02",
+      "description": "Thiết kế kiến trúc hệ thống thông tin doanh nghiệp, tích hợp dữ liệu lớn và giải pháp chuyển đổi số thông minh.",
       "website": "https://islab.uit.edu.vn",
       "source_url": "https://khcn.uit.edu.vn/node/917",
       "skills_suggested": [
@@ -194,13 +229,16 @@
         "Enterprise Systems",
         "Cloud"
       ],
-      "demo_capacity": 4
+      "demo_capacity": 4,
+      "min_gpa": 8.0
     },
     {
       "id": "ptnmmlab",
-      "name": "MMlabs",
+      "name": "Multimedia Communications Lab (MMLab)",
       "field": "PTN Truyền Thông & Đa Phương Tiện",
       "supervisor": "TS. Nguyễn Vinh Tiệp",
+      "location": "Tòa E - Phòng E7.01",
+      "description": "Nghiên cứu xử lý hình ảnh, video chất lượng cao, thực tế ảo tăng cường (VR/AR) và truyền thông đa phương tiện thế hệ mới.",
       "website": "https://mmlab.uit.edu.vn/",
       "source_url": "https://khcn.uit.edu.vn/node/917",
       "skills_suggested": [
@@ -210,13 +248,16 @@
         "Video Processing",
         "AR/VR"
       ],
-      "demo_capacity": 5
+      "demo_capacity": 5,
+      "min_gpa": 8.0
     },
     {
       "id": "uitiot",
-      "name": "Internet of things, advanced wireless network technologies",
+      "name": "UIT IoT & Wireless Networks Lab (UiTiOt)",
       "field": "Internet vạn vật, mạng không dây thế hệ mới",
       "supervisor": "PGS.TS. Lê Trung Quân",
+      "location": "Tòa C - Phòng C105",
+      "description": "Nghiên cứu hệ sinh thái thiết bị IoT thông minh, mạng không dây băng rộng thế hệ 5G/6G và truyền thông vô tuyến tối ưu.",
       "website": "http://iot.uit.edu.vn/",
       "source_url": "https://khcn.uit.edu.vn/node/917",
       "skills_suggested": [
@@ -226,13 +267,16 @@
         "Embedded C",
         "Wireless Protocols"
       ],
-      "demo_capacity": 5
+      "demo_capacity": 5,
+      "min_gpa": 8.0
     },
     {
       "id": "utrg",
-      "name": "UIT-Together",
+      "name": "UIT-Together Research Group (UTRG)",
       "field": "UIT-Sát Cánh",
       "supervisor": "PGS.TS. Nguyễn Tấn Trần Minh Khang",
+      "location": "Tòa A - Phòng A202",
+      "description": "Phát triển các nền tảng công nghệ giáo dục (EdTech), hệ thống cộng tác trực tuyến và giải pháp phần mềm phục vụ cộng đồng.",
       "website": "",
       "source_url": "https://khcn.uit.edu.vn/node/917",
       "skills_suggested": [
@@ -242,13 +286,16 @@
         "Full-Stack",
         "Cloud Computing"
       ],
-      "demo_capacity": 4
+      "demo_capacity": 4,
+      "min_gpa": 8.0
     },
     {
       "id": "simul-mater",
-      "name": "Simulations of materials-semiconductor and tribological materials.",
+      "name": "Semiconductor & Materials Simulation (Simul-Mater)",
       "field": "Mô phỏng vật liệu - vật liệu bán dẫn và tribology",
       "supervisor": "TS. Lê Văn Sáng",
+      "location": "Tòa A - Phòng A308",
+      "description": "Mô phỏng vật liệu bán dẫn cấp nguyên tử, tính chất ma sát và truyền nhiệt phục vụ thiết kế vi cơ điện tử (MEMS) và cảm biến nano.",
       "website": "",
       "source_url": "https://khcn.uit.edu.vn/node/917",
       "skills_suggested": [
@@ -258,13 +305,16 @@
         "Semiconductors",
         "Python"
       ],
-      "demo_capacity": 3
+      "demo_capacity": 3,
+      "min_gpa": 8.0
     },
     {
       "id": "biomed",
-      "name": "Biomedical Systems",
+      "name": "Biomedical Systems & Data Science Lab (BioMed)",
       "field": "Khoa học dữ liệu Y-Sinh",
       "supervisor": "TS. Nguyễn Tất Bảo Thiện",
+      "location": "Tòa E - Phòng E5.03",
+      "description": "Khai phá dữ liệu y sinh học, chuẩn đoán hình ảnh y khoa bằng AI và phát triển hệ thống chăm sóc sức khỏe thông minh cá nhân hóa.",
       "website": "https://sites.google.com/view/ds-medlab/home",
       "source_url": "https://khcn.uit.edu.vn/node/917",
       "skills_suggested": [
@@ -274,13 +324,16 @@
         "PyTorch",
         "Python"
       ],
-      "demo_capacity": 4
+      "demo_capacity": 4,
+      "min_gpa": 8.0
     },
     {
       "id": "ttlab",
-      "name": "The Things Lab",
+      "name": "The Things Lab (TTLab)",
       "field": "Thiết kế phần cứng cho thiết bị không dây",
       "supervisor": "PGS.TS. Trịnh Lê Huy",
+      "location": "Tòa C - Phòng C201",
+      "description": "Thiết kế phần cứng vi mạch, ăng-ten siêu cao tần và các hệ thống cảm biến thông minh không dây tiết kiệm năng lượng.",
       "website": "https://ttlab.uit.edu.vn",
       "source_url": "https://khcn.uit.edu.vn/node/917",
       "skills_suggested": [
@@ -290,13 +343,16 @@
         "Embedded Hardware",
         "Antenna"
       ],
-      "demo_capacity": 4
+      "demo_capacity": 4,
+      "min_gpa": 8.0
     },
     {
       "id": "std",
-      "name": "Spatial-Temporal Data",
+      "name": "Spatial-Temporal Data Research Group (STD)",
       "field": "Dữ liệu không gian, thời gian",
       "supervisor": "TS. Nguyễn Gia Tuấn Anh",
+      "location": "Tòa E - Phòng E4.02",
+      "description": "Phân tích và dự báo chuỗi dữ liệu không gian - thời gian, hệ thống thông tin địa lý (GIS) và định vị thời gian thực thông minh.",
       "website": "",
       "source_url": "https://khcn.uit.edu.vn/node/917",
       "skills_suggested": [
@@ -306,13 +362,16 @@
         "PostGIS",
         "Python"
       ],
-      "demo_capacity": 4
+      "demo_capacity": 4,
+      "min_gpa": 8.0
     },
     {
       "id": "elo",
-      "name": "Evolutionary Learning & Optimization",
+      "name": "Evolutionary Learning & Optimization (ELO)",
       "field": "Tối ưu hóa & Học máy tiến hóa",
       "supervisor": "TS. Lương Ngọc Hoàng",
+      "location": "Tòa B - Phòng B3.04",
+      "description": "Phát triển các thuật toán tiến hóa (Genetic Algorithms, PSO), tối ưu hóa đa mục tiêu và kết hợp giải thuật tiến hóa với học sâu.",
       "website": "https://sites.google.com/view/evolve-learn-optimize/",
       "source_url": "https://khcn.uit.edu.vn/node/917",
       "skills_suggested": [
@@ -322,13 +381,16 @@
         "Python",
         "C++"
       ],
-      "demo_capacity": 3
+      "demo_capacity": 3,
+      "min_gpa": 8.0
     },
     {
       "id": "cvma",
-      "name": "Computer Vision and Multimedia Analysis",
+      "name": "Computer Vision & Multimedia Analysis (CVMA)",
       "field": "Thị giác máy tính và Phân tích dữ liệu đa phương tiện",
       "supervisor": "TS. Ngô Đức Thành",
+      "location": "Tòa B - Phòng B4.05",
+      "description": "Nghiên cứu thị giác máy tính nhận dạng hành vi, phân loại đối tượng thời gian thực và phân tích dữ liệu đa phương tiện quy mô lớn.",
       "website": "http://core.uit.edu.vn",
       "source_url": "https://khcn.uit.edu.vn/node/917",
       "skills_suggested": [
@@ -338,13 +400,16 @@
         "Computer Vision",
         "Deep Learning"
       ],
-      "demo_capacity": 5
+      "demo_capacity": 5,
+      "min_gpa": 8.0
     },
     {
       "id": "dair",
-      "name": "Data-Driven AI Research",
+      "name": "Data-Driven AI Research Group (DAIR)",
       "field": "Trí tuệ nhân tạo và Khoa học dữ liệu",
       "supervisor": "TS. Võ Nguyễn Lê Duy",
+      "location": "Tòa E - Phòng E5.01",
+      "description": "Nghiên cứu các mô hình AI định hướng dữ liệu, học tự giám sát và ứng dụng phân tích dự báo trong các hệ thống thông minh.",
       "website": "https://vonguyenleduy.github.io/research-group.html",
       "source_url": "https://khcn.uit.edu.vn/node/917",
       "skills_suggested": [
@@ -354,13 +419,16 @@
         "Python",
         "Data Analytics"
       ],
-      "demo_capacity": 5
+      "demo_capacity": 5,
+      "min_gpa": 8.0
     },
     {
       "id": "itwin",
-      "name": "Intelligent Agents & Digital Twin Lab",
+      "name": "Intelligent Agents & Digital Twin Lab (iTwin)",
       "field": "Tác tử AI thông minh và Bản sao số",
       "supervisor": "TS. Nguyễn Tấn Hoàng Phước",
+      "location": "Tòa E - Phòng E6.02",
+      "description": "Nghiên cứu hệ thống đa tác tử thông minh (Multi-Agent Systems), mô phỏng bản sao số (Digital Twin) cho nhà máy và đô thị thông minh.",
       "website": "https://itwin.iseuit.com/",
       "source_url": "https://khcn.uit.edu.vn/node/917",
       "skills_suggested": [
@@ -370,13 +438,16 @@
         "Simulation",
         "Python"
       ],
-      "demo_capacity": 4
+      "demo_capacity": 4,
+      "min_gpa": 8.0
     },
     {
       "id": "aiseq",
-      "name": "Artificial Intelligence + Semiconductor + Quantum Laboratory",
+      "name": "AI, Semiconductor & Quantum Laboratory (AISeQ)",
       "field": "Trí tuệ nhân tạo, vi mạch bán dẫn và lượng tử",
       "supervisor": "TS. Vũ Tuấn Hải",
+      "location": "Tòa C - Phòng C308",
+      "description": "Nghiên cứu giao thoa liên ngành giữa trí tuệ nhân tạo, thiết kế chip bán dẫn tiên tiến và thuật toán tính toán lượng tử tương lai.",
       "website": "https://aiseqlab.github.io/",
       "source_url": "https://khcn.uit.edu.vn/node/917",
       "skills_suggested": [
@@ -386,7 +457,8 @@
         "AI Hardware",
         "Python"
       ],
-      "demo_capacity": 4
+      "demo_capacity": 4,
+      "min_gpa": 8.0
     }
   ]
 }

@@ -25,7 +25,7 @@ const emptyForm = {
   description: "",
   topics: "",
   skills: "",
-  min_gpa: "2.5",
+  min_gpa: "8.0",
   capacity: "5",
   location: "Phòng E5.2, Tòa nhà E · UIT",
   website: "",
@@ -259,7 +259,7 @@ export function ManageLabs() {
                 </div>
                 <div>
                   <strong>{l.min_gpa.toFixed(2)}</strong>
-                  <span>GPA chuẩn (Hệ 4)</span>
+                  <span>GPA tối thiểu (Thang 10)</span>
                 </div>
                 <div>
                   <strong>{String(l.publication_count).padStart(2, "0")}</strong>
@@ -383,11 +383,11 @@ export function ManageLabs() {
             </label>
             <div className="form-grid">
               <label>
-                GPA tối thiểu (Hệ 4.0)
+                GPA tối thiểu (Thang 10)
                 <input
                   type="number"
                   min="0"
-                  max="4"
+                  max="10"
                   step="0.1"
                   required
                   value={form.min_gpa}

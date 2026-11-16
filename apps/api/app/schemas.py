@@ -59,7 +59,7 @@ def valid_url(value):
 class ProfilePatch(InputModel):
     name: str | None = Field(default=None, min_length=2, max_length=120)
     bio: str | None = Field(default=None, max_length=4000)
-    gpa: float | None = Field(default=None, ge=0, le=4)
+    gpa: float | None = Field(default=None, ge=0, le=10)
     skills: list[str] | None = None
     interests: list[str] | None = None
     major: str | None = Field(default=None, max_length=160)
@@ -85,7 +85,7 @@ class LabCreate(InputModel):
     description: str = Field(default="", max_length=12000)
     topics: list[str] = Field(default_factory=list)
     skills: list[str] = Field(default_factory=list)
-    min_gpa: float = Field(default=0, ge=0, le=4)
+    min_gpa: float = Field(default=0, ge=0, le=10)
     capacity: int = Field(default=5, ge=1, le=100)
     location: str = Field(default="", max_length=200)
     website: str = Field(default="", max_length=500)
@@ -108,7 +108,7 @@ class LabPatch(InputModel):
     description: str | None = Field(default=None, max_length=12000)
     topics: list[str] | None = None
     skills: list[str] | None = None
-    min_gpa: float | None = Field(default=None, ge=0, le=4)
+    min_gpa: float | None = Field(default=None, ge=0, le=10)
     capacity: int | None = Field(default=None, ge=1, le=100)
     location: str | None = Field(default=None, max_length=200)
     website: str | None = Field(default=None, max_length=500)

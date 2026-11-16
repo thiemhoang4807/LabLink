@@ -77,7 +77,7 @@ export function Assistant() {
           q: reqSkills
             ? `Tìm ứng viên có kỹ năng ${reqSkills} và GPA >= ${lab.min_gpa.toFixed(1)} phù hợp với ${lab.name}`
             : `Tìm sinh viên phù hợp với định hướng của ${lab.name}`,
-          meta: `${lab.name} • GPA cấu hình ≥ ${lab.min_gpa.toFixed(1)}`,
+          meta: `${lab.name} • GPA tối thiểu ≥ ${lab.min_gpa.toFixed(1)}`,
           type: "lab",
         });
       });
@@ -104,7 +104,7 @@ export function Assistant() {
           q: `Đánh giá mức độ phù hợp của hồ sơ tôi với ${topLab.name}`,
           meta: topMatch
             ? `Điểm gợi ý ${Math.round(topMatch.score)}/100 • ${topLab.lecturer_name}`
-            : `${topLab.lecturer_name} • GPA cấu hình ≥ ${topLab.min_gpa.toFixed(1)}`,
+            : `${topLab.lecturer_name} • GPA tối thiểu ≥ ${topLab.min_gpa.toFixed(1)}`,
           type: "lab",
         });
       }
@@ -152,7 +152,7 @@ export function Assistant() {
     if (!text.trim() || busy) return;
     const query =
       gpaFilter && !text.includes("GPA")
-        ? `${text} (Ưu tiên lọc GPA >= 3.5)`
+        ? `${text} (Ưu tiên lọc GPA >= 8.0)`
         : text;
     setInput("");
     setMessages((m) => [
@@ -485,7 +485,7 @@ export function Assistant() {
                     onClick={() => setGpaFilter(!gpaFilter)}
                   >
                     <SlidersHorizontal size={13} />
-                    <span>Lọc GPA &gt;= 3.5</span>
+                    <span>Lọc GPA &gt;= 8.0</span>
                   </button>
                 </div>
                 <div className="composer-tools-right">
@@ -545,7 +545,7 @@ export function Assistant() {
               </div>
               <span className="context-gpa-badge">
                 {user.gpa != null
-                  ? `GPA ${user.gpa.toFixed(2)} / 4.0`
+                  ? `GPA ${user.gpa.toFixed(2)} / 10`
                   : "Chưa có GPA"}
               </span>
             </div>

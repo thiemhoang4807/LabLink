@@ -23,7 +23,8 @@ def test_uit_catalogue_seed_is_idempotent_and_marked_as_demo(tmp_path):
         assert len(labs) == 24
         assert len(applications) == 7
         assert publications == []
-        assert all(user.name == "Tài khoản DEMO LabLink" for user in users if user.role == "lecturer")
+        supervisors = {item["supervisor"] for item in UIT_LABS_METADATA}
+        assert all(user.name in supervisors for user in users if user.role == "lecturer")
         assert all(user.name.startswith("DEMO · ") for user in users if user.role == "student")
         assert all("chưa được nhóm nghiên cứu xác nhận" in lab.description for lab in labs)
 
