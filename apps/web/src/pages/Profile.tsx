@@ -257,7 +257,7 @@ export function Profile() {
               <GraduationCap size={14} />
               <span>
                 {user.role === "student"
-                  ? `${form.year ? `Sinh viên năm ${form.year}` : "Sinh viên"} • ${form.major ? form.major.slice(0, 18) : "UIT"}`
+                  ? `${form.year ? `Sinh viên năm ${form.year}` : "Sinh viên"} • ${form.major || "UIT"}`
                   : "Giảng viên hướng dẫn • UIT"}
               </span>
             </div>

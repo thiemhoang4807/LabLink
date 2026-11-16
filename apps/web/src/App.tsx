@@ -608,7 +608,7 @@ function Shell({
                 <strong>{user.name.split(" ").slice(-2).join(" ")}</strong>
                 <small>
                   {user.role === "student"
-                    ? `Sinh viên ${user.major ? user.major.slice(0, 12) : "UIT"}`
+                    ? (user.major || "Sinh viên UIT")
                     : "Giảng viên UIT"}
                 </small>
               </span>
