@@ -259,7 +259,7 @@ export function ManageLabs() {
                 </div>
                 <div>
                   <strong>{l.min_gpa.toFixed(2)}</strong>
-                  <span>GPA chuẩn (Thang 10)</span>
+                  <span>GPA tối thiểu (Thang 10)</span>
                 </div>
                 <div>
                   <strong>{String(l.publication_count).padStart(2, "0")}</strong>

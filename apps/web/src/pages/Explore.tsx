@@ -231,7 +231,7 @@ export function Explore() {
             >
               <option value="match">Độ phù hợp cao nhất</option>
               <option value="name">Tên A–Z</option>
-              <option value="gpa">GPA cấu hình tăng dần</option>
+              <option value="gpa">GPA tối thiểu tăng dần</option>
             </select>
           </div>
         </div>
@@ -324,7 +324,7 @@ export function Explore() {
                         <Users size={15} />
                         {detail.capacity} chỉ tiêu
                       </span>
-                      <span>GPA cấu hình {detail.min_gpa.toFixed(1)}/10</span>
+                      <span>GPA tối thiểu {detail.min_gpa.toFixed(1)}/10</span>
                     </div>
                   </div>
                 </div>
