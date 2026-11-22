@@ -475,10 +475,12 @@ export function Assistant() {
               />
               <div className="composer-toolbar">
                 <div className="composer-tools-left">
-                  <Link to="/profile" className="composer-chip-btn">
-                    <Paperclip size={13} />
-                    <span>Đính kèm CV/Bảng điểm</span>
-                  </Link>
+                  {import.meta.env.VITE_HOSTED_DEMO !== "true" && (
+                    <Link to="/profile" className="composer-chip-btn">
+                      <Paperclip size={13} />
+                      <span>Đính kèm CV/Bảng điểm</span>
+                    </Link>
+                  )}
                   <button
                     type="button"
                     className={`composer-chip-btn ${gpaFilter ? "active" : ""}`}

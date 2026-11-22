@@ -15,11 +15,11 @@ Tất cả cấu hình trong Compose hiện là **local demo**. `APP_ENV=develop
 `render.yaml` tạo một Docker Web Service ở Singapore. Container phục vụ React và FastAPI trên cùng địa chỉ HTTPS và khởi tạo SQLite với 24 lab cùng hồ sơ giả lập. Chế độ AI mặc định chạy tại máy chủ. Giảng viên trong luồng demo sử dụng tài khoản thử nghiệm dùng chung.
 
 1. Đăng nhập Render bằng GitHub và kết nối repo LabLink. Trong Render Dashboard, chọn **New → Blueprint** và chọn nhánh có `render.yaml`.
-2. Kiểm tra cấu hình chỉ có một Web Service gói **Free**. Đặt `DEMO_ACCESS_PASSWORD` bằng một mật khẩu riêng ít nhất 16 ký tự ASCII in được, không có dấu cách. Lưu mật khẩu ở Render và chia sẻ riêng với người xem.
-3. Tạo Blueprint. Khi lần deploy đầu báo **Live**, mở URL HTTPS do Render cấp. Trình duyệt hỏi tên người dùng `lablink` và mật khẩu ở bước 2. Sau đó các nút **Sinh viên** và **Giảng viên** mở tài khoản minh họa trong ứng dụng.
+2. Kiểm tra cấu hình chỉ có một Web Service gói **Free**, từ nhánh `deploy-render-demo`.
+3. Tạo Blueprint. Khi lần deploy đầu báo **Live**, mở URL HTTPS do Render cấp và chọn **Sinh viên** hoặc **Giảng viên**. Ai có URL đều mở được trang. Đăng ký tài khoản và truy cập CV/bảng điểm đã tắt.
 4. Kiểm tra danh sách lab, GPA thang 10, tiến trình đơn và đăng xuất. Endpoint `/api/health` trả trạng thái cho Render.
 
-Render Free có thể ngủ sau 15 phút không hoạt động và thường cần khoảng một phút để mở lại. Phiên đăng nhập, đơn thử và PDF mẫu có thể mất sau khi service ngủ, restart hoặc redeploy. Chỉ dùng hồ sơ và tài liệu giả lập. Xem [giới hạn Render Free](https://render.com/docs/free).
+Render Free có thể ngủ sau 15 phút không hoạt động và thường cần khoảng một phút để mở lại. Phiên đăng nhập và đơn thử có thể mất sau khi dịch vụ ngủ, khởi động lại hoặc triển khai lại. Bản công khai khởi tạo dữ liệu mẫu trên SQLite riêng. Người xem dùng chung tài khoản, nên chỉ nhập thông tin giả lập. Xem [giới hạn Render Free](https://render.com/docs/free).
 
 ## Trước khi mở pilot với dữ liệu thật
 

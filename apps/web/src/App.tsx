@@ -313,6 +313,7 @@ function Login({
     [busy, setBusy] = useState(false),
     [error, setError] = useState("");
   const navigate = useNavigate();
+  const publicDemo = import.meta.env.VITE_HOSTED_DEMO === "true";
 
   const submit = async (body: Record<string, string>, demo = false) => {
     setBusy(true);
@@ -378,9 +379,11 @@ function Login({
         </div>
         <div className="login-form">
           <span className="eyebrow">CHÀO MỪNG ĐẾN LABLINK UIT</span>
-          <h2>{register ? "Bắt đầu hành trình." : "Chào bạn trở lại."}</h2>
+          <h2>{publicDemo ? "Trải nghiệm LabLink" : register ? "Bắt đầu hành trình." : "Chào bạn trở lại."}</h2>
           <p>
-            {register
+            {publicDemo
+              ? "Chọn vai trò để vào bản demo."
+              : register
               ? "Tạo hồ sơ để khám phá cơ hội nghiên cứu phù hợp tại UIT."
               : "Ý tưởng tiếp theo đang chờ bạn khám phá."}
           </p>
@@ -395,6 +398,7 @@ function Login({
             </div>
           )}
           <form
+            hidden={publicDemo}
             onSubmit={(e) => {
               e.preventDefault();
               const data = Object.fromEntries(
@@ -460,7 +464,7 @@ function Login({
               <ArrowRight size={18} />
             </button>
           </form>
-          <p className="switch-auth">
+          <p className="switch-auth" hidden={publicDemo}>
             {register ? "Bạn đã có tài khoản?" : "Bạn chưa có tài khoản?"}{" "}
             <button
               onClick={() => {
@@ -472,7 +476,7 @@ function Login({
               {register ? "Đăng nhập" : "Đăng ký ngay"}
             </button>
           </p>
-          <div className="demo-divider">
+          <div className="demo-divider" hidden={publicDemo}>
             <span>KHÁM PHÁ BẢN DEMO</span>
           </div>
           <div className="demo-buttons">
@@ -503,11 +507,12 @@ function Login({
               Giảng viên
             </button>
           </div>
+          {publicDemo && error && <p className="field-error" role="alert">{error}</p>}
           <p className="demo-note">
             Dữ liệu minh họa. Tài khoản demo dùng chung để trải nghiệm luồng ứng
             tuyển tại UIT.
-            {import.meta.env.VITE_HOSTED_DEMO === "true" && (
-              <> Chỉ dùng hồ sơ và tài liệu mẫu trong bản demo SEApp.</>
+            {publicDemo && (
+              <> Dùng thông tin giả lập. Bản công khai đã tắt đăng ký và tải CV/bảng điểm.</>
             )}
           </p>
         </div>
@@ -671,7 +676,7 @@ function Shell({
         </header>
         {import.meta.env.VITE_HOSTED_DEMO === "true" && (
           <aside className="hosted-demo-note" aria-label="Thông báo demo">
-            Demo SEApp · Dùng hồ sơ và PDF mẫu. Dữ liệu nhập có thể bị đặt lại khi máy chủ khởi động lại.
+            Demo công khai · Chỉ nhập thông tin giả lập. Tài khoản dùng chung và dữ liệu có thể bị đặt lại.
           </aside>
         )}
         <main id="main-content">{children}</main>

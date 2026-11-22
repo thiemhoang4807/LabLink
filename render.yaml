@@ -4,10 +4,8 @@ services:
     runtime: docker
     plan: free
     region: singapore
+    branch: deploy-render-demo
     dockerfilePath: ./Dockerfile.demo
     dockerContext: .
     healthCheckPath: /api/health
     autoDeployTrigger: off
-    envVars:
-      - key: DEMO_ACCESS_PASSWORD
-        sync: false

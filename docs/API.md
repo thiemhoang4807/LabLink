@@ -6,6 +6,8 @@ Base URL local: `http://localhost:8000`. JSON UTF-8. Tài liệu request/respons
 
 Đăng nhập tạo cookie `lablink_session` HttpOnly, SameSite=Lax. Frontend gọi với `credentials: 'include'`; không đọc token từ JavaScript. Mọi request khác GET/HEAD/OPTIONS phải gửi header **`X-Requested-With: LabLink`**, kể cả login/register, chat và import. Có `Origin` thì origin phải nằm trong `FRONTEND_ORIGINS`.
 
+Bản demo công khai trên Render cho vào trang trực tiếp. Hai nút vai trò dùng tài khoản demo có sẵn. API demo trả `403` cho `/api/auth/register` và các đường dẫn `/api/documents`.
+
 | Mã | Ý nghĩa thường gặp |
 |---|---|
 | 400 | Request không hợp lệ |

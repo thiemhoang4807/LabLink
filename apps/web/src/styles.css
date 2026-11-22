@@ -5051,3 +5051,7 @@ td small {
   font-size: 13px;
   line-height: 1.5;
 }
+
+.login-form [hidden] {
+  display: none;
+}

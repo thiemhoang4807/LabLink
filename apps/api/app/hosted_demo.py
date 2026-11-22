@@ -1,13 +1,11 @@
-"""Host the React build and API together for a password-protected SEApp demo."""
+"""Host the React build and API together for the public SEApp demo."""
 
-import base64
 import os
-import secrets
 from pathlib import Path
 from urllib.parse import urlsplit
 
 from fastapi import FastAPI, Request, Response
-from fastapi.responses import PlainTextResponse
+from fastapi.responses import JSONResponse
 from starlette.datastructures import Headers
 from starlette.exceptions import HTTPException
 from starlette.staticfiles import StaticFiles
@@ -36,9 +34,6 @@ class DemoWebFiles(StaticFiles):
 
 
 def create_hosted_demo() -> FastAPI:
-    password = os.environ.get("DEMO_ACCESS_PASSWORD", "")
-    if len(password) < 16 or not all(33 <= ord(char) <= 126 for char in password):
-        raise RuntimeError("Set DEMO_ACCESS_PASSWORD to at least 16 printable ASCII characters without spaces")
     if (
         settings.app_env != "development"
         or not settings.seed_demo
@@ -57,21 +52,19 @@ def create_hosted_demo() -> FastAPI:
     if not (web_dir / "index.html").is_file():
         raise RuntimeError("Build the React frontend before serving the demo")
 
-    expected = base64.b64encode(f"lablink:{password}".encode("ascii"))
-    app = create_app()
+    app = create_app(public_demo=True)
 
     @app.middleware("http")
-    async def require_demo_password(request: Request, call_next) -> Response:
-        health_check = request.method in {"GET", "HEAD"} and request.url.path == "/api/health"
-        if not health_check:
-            scheme, _, token = request.headers.get("authorization", "").partition(" ")
-            if scheme.lower() != "basic" or not secrets.compare_digest(token.encode("latin-1"), expected):
-                return PlainTextResponse("Bản demo SEApp cần mật khẩu truy cập.", status_code=401, headers={
-                    "WWW-Authenticate": 'Basic realm="LabLink SEApp Demo"',
-                    "Cache-Control": "no-store",
-                    "X-Robots-Tag": "noindex, nofollow",
-                })
-        response = await call_next(request)
+    async def restrict_public_demo(request: Request, call_next) -> Response:
+        path = request.url.path.rstrip("/")
+        if path == "/api/auth/register" or path == "/api/documents" or path.startswith("/api/documents/"):
+            response = JSONResponse(
+                {"detail": "Bản demo công khai đã tắt đăng ký và truy cập CV/bảng điểm."},
+                status_code=403,
+                headers={"Cache-Control": "no-store"},
+            )
+        else:
+            response = await call_next(request)
         response.headers["X-Robots-Tag"] = "noindex, nofollow"
         return response
 

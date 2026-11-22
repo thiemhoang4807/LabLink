@@ -205,7 +205,7 @@ export function Profile() {
       ),
       hint: "Tải lên CV hoặc bảng điểm PDF (thông tin do bạn cung cấp)",
     },
-  ];
+  ].slice(0, import.meta.env.VITE_HOSTED_DEMO === "true" ? 3 : undefined);
   const doneCount = completionChecks.filter((c) => c.done).length;
   const completionPercent = Math.round(
     (doneCount / completionChecks.length) * 100,
@@ -618,7 +618,7 @@ export function Profile() {
             </div>
           </section>
 
-          {user.role === "student" && (
+          {user.role === "student" && import.meta.env.VITE_HOSTED_DEMO !== "true" && (
             <section className="panel profile-section-card">
               <div className="profile-section-header">
                 <div className="section-header-left">
