@@ -10,6 +10,17 @@ Trong Compose, Nginx có IP `172.28.240.2`; Uvicorn chỉ tin forwarded headers 
 
 Tất cả cấu hình trong Compose hiện là **local demo**. `APP_ENV=development`, `SEED_DEMO=true`, cookie không Secure và mật khẩu development là lựa chọn phục vụ demo HTTP, không phải mặc định public.
 
+## Demo SEApp trên Render Free
+
+`render.yaml` tạo một Docker Web Service ở Singapore. Container phục vụ React và FastAPI trên cùng địa chỉ HTTPS và khởi tạo SQLite với 24 lab cùng hồ sơ giả lập. Chế độ AI mặc định chạy tại máy chủ. Giảng viên trong luồng demo sử dụng tài khoản thử nghiệm dùng chung.
+
+1. Đăng nhập Render bằng GitHub và kết nối repo LabLink. Trong Render Dashboard, chọn **New → Blueprint** và chọn nhánh có `render.yaml`.
+2. Kiểm tra cấu hình chỉ có một Web Service gói **Free**. Đặt `DEMO_ACCESS_PASSWORD` bằng một mật khẩu riêng ít nhất 16 ký tự ASCII in được, không có dấu cách. Lưu mật khẩu ở Render và chia sẻ riêng với người xem.
+3. Tạo Blueprint. Khi lần deploy đầu báo **Live**, mở URL HTTPS do Render cấp. Trình duyệt hỏi tên người dùng `lablink` và mật khẩu ở bước 2. Sau đó các nút **Sinh viên** và **Giảng viên** mở tài khoản minh họa trong ứng dụng.
+4. Kiểm tra danh sách lab, GPA thang 10, tiến trình đơn và đăng xuất. Endpoint `/api/health` trả trạng thái cho Render.
+
+Render Free có thể ngủ sau 15 phút không hoạt động và thường cần khoảng một phút để mở lại. Phiên đăng nhập, đơn thử và PDF mẫu có thể mất sau khi service ngủ, restart hoặc redeploy. Chỉ dùng hồ sơ và tài liệu giả lập. Xem [giới hạn Render Free](https://render.com/docs/free).
+
 ## Trước khi mở pilot với dữ liệu thật
 
 Đây là phần việc triển khai cần làm, không phải các tích hợp đã có:
@@ -24,7 +35,7 @@ Tất cả cấu hình trong Compose hiện là **local demo**. `APP_ENV=develop
 8. Theo dõi lỗi và độ trễ bằng metadata, không log prompt/CV/bảng điểm/email/token. Thiết kế công cụ audit và thu hồi truy cập cho người vận hành.
 9. Nếu bật provider AI, xác nhận chính sách xử lý dữ liệu của provider, consent đúng đối tượng và chi phí. Gắn cảnh báo mode rõ trong UI và thử fallback khi hết quota/mất mạng.
 
-Không có job deploy public hoặc email gửi bên ngoài được cấu hình trong repository.
+Blueprint Render chỉ dành cho bản demo SEApp. Triển khai pilot cần cấu hình và quy trình ở trên.
 
 ## Backup dữ liệu local
 

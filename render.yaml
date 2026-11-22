@@ -1,0 +1,13 @@
+services:
+  - type: web
+    name: lablink-seapp-demo
+    runtime: docker
+    plan: free
+    region: singapore
+    dockerfilePath: ./Dockerfile.demo
+    dockerContext: .
+    healthCheckPath: /api/health
+    autoDeployTrigger: off
+    envVars:
+      - key: DEMO_ACCESS_PASSWORD
+        sync: false

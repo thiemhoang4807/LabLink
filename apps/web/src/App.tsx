@@ -506,6 +506,9 @@ function Login({
           <p className="demo-note">
             Dữ liệu minh họa. Tài khoản demo dùng chung để trải nghiệm luồng ứng
             tuyển tại UIT.
+            {import.meta.env.VITE_HOSTED_DEMO === "true" && (
+              <> Chỉ dùng hồ sơ và tài liệu mẫu trong bản demo SEApp.</>
+            )}
           </p>
         </div>
         <div className="login-bottom">
@@ -666,6 +669,11 @@ function Shell({
             </button>
           </div>
         </header>
+        {import.meta.env.VITE_HOSTED_DEMO === "true" && (
+          <aside className="hosted-demo-note" aria-label="Thông báo demo">
+            Demo SEApp · Dùng hồ sơ và PDF mẫu. Dữ liệu nhập có thể bị đặt lại khi máy chủ khởi động lại.
+          </aside>
+        )}
         <main id="main-content">{children}</main>
       </div>
 
