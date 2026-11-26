@@ -1,5 +1,6 @@
 from datetime import timezone
 
+from app.catalogue import directory_supervisor
 from app.models import Application, Document, Lab, Publication, User
 
 
@@ -27,9 +28,15 @@ def publication_json(publication: Publication):
     return {key: getattr(publication, key) for key in ("id", "lab_id", "title", "abstract", "url", "year", "source", "topics", "keywords")}
 
 
+def lab_lecturer_name(lab: Lab) -> str:
+    # Seeded directory labs show the public group lead, even when the shared
+    # demo account that manages them is labelled as a demo account.
+    return directory_supervisor(lab.slug, lab.owner.email) or lab.owner.name
+
+
 def lab_json(lab: Lab, detail=False):
     data = {key: getattr(lab, key) for key in ("id", "owner_id", "name", "slug", "summary", "description", "topics", "skills", "min_gpa", "capacity", "location", "website", "is_open")}
-    data.update(lecturer_name=lab.owner.name, publication_count=len(lab.publications))
+    data.update(lecturer_name=lab_lecturer_name(lab), publication_count=len(lab.publications))
     if detail:
         data["publications"] = [publication_json(p) for p in lab.publications]
     return data
