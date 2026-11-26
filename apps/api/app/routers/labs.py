@@ -11,7 +11,7 @@ from app.database import get_db
 from app.models import Application, Lab, Publication, ResearchChunk, User
 from app.routers.applications import lock_lab
 from app.schemas import LabCreate, LabPatch, PublicationInput
-from app.serializers import lab_json, publication_json
+from app.serializers import lab_json, lab_lecturer_name, publication_json
 
 router = APIRouter(prefix="/api/labs", tags=["Labs"])
 
@@ -40,7 +40,7 @@ def list_labs(
 ):
     labs = db.scalars(select(Lab).options(selectinload(Lab.owner), selectinload(Lab.publications)).order_by(Lab.id)).all()
     q = q.casefold()
-    filtered = [lab for lab in labs if (not q or q in " ".join([lab.name, lab.summary, lab.description, lab.owner.name, *lab.topics, *lab.skills]).casefold()) and (not topic or topic.casefold() in [t.casefold() for t in lab.topics])]
+    filtered = [lab for lab in labs if (not q or q in " ".join([lab.name, lab.summary, lab.description, lab.owner.name, lab_lecturer_name(lab), *lab.topics, *lab.skills]).casefold()) and (not topic or topic.casefold() in [t.casefold() for t in lab.topics])]
     if limit is not None:
         filtered = filtered[offset:offset + limit]
     elif offset:

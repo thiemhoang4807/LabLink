@@ -187,6 +187,22 @@ async function newContext() {
   return context;
 }
 
+const nameLabel = /^Họ và tên/;
+const saveProfile = 'Lưu thay đổi hồ sơ';
+
+// Skills and interests are chip editors: open the inline input, type comma-separated values, confirm with Enter.
+async function addChips(page, trigger, placeholder, values) {
+  await page.getByRole('button', { name: trigger, exact: true }).click();
+  const input = page.getByPlaceholder(placeholder, { exact: true });
+  await input.fill(values);
+  await input.press('Enter');
+  await input.waitFor({ state: 'detached' });
+}
+
+async function chips(page, className) {
+  return page.locator(`.${className} > span`).allInnerTexts();
+}
+
 async function expectMutation(page, suffix, method, action) {
   const pending = page.waitForResponse(response => response.url().endsWith(suffix) && response.request().method() === method);
   await action();
@@ -246,42 +262,53 @@ try {
   const initialProfile = studentPage.waitForResponse(response => response.url().endsWith('/api/profile') && response.request().method() === 'GET');
   await studentPage.goto(`${webUrl}/profile`);
   assert.equal((await initialProfile).status(), 200);
-  await studentPage.getByLabel('Họ và tên', { exact: true }).waitFor();
-  await studentPage.waitForFunction(() => document.querySelector('.profile-forms input')?.value === 'E2E Student');
-  await studentPage.getByLabel('Họ và tên', { exact: true }).fill(studentName);
-  await studentPage.getByLabel('Trường / Đơn vị').fill('Fictitious Test University');
-  await studentPage.getByLabel('Ngành học / Chuyên môn').fill('Computer Science');
+  await studentPage.getByLabel(nameLabel).waitFor();
+  await studentPage.waitForFunction(() => document.querySelector('.profile-right-column input')?.value === 'E2E Student');
+  await studentPage.getByLabel(nameLabel).fill(studentName);
+  await studentPage.getByLabel('Trường / Đơn vị đào tạo').fill('Fictitious Test University');
+  await studentPage.getByLabel('Ngành học & Chương trình').fill('Computer Science');
   await studentPage.getByRole('combobox', { name: /^Năm học/ }).selectOption('3');
   await studentPage.getByLabel(/GPA/i).fill('8.5');
   await studentPage.getByLabel('Giới thiệu bản thân', { exact: true }).fill('Fictitious student interested in reproducible NLP research.');
-  await studentPage.getByLabel('Kỹ năng hiện có', { exact: true }).fill('Python, ReactJS, SQL');
-  await studentPage.getByLabel('Chủ đề nghiên cứu quan tâm', { exact: true }).fill('NLP, AI');
-  const saved = await expectMutation(studentPage, '/api/profile', 'PATCH', () => studentPage.getByRole('button', { name: 'Lưu thay đổi', exact: true }).click());
+  await addChips(studentPage, 'Thêm kỹ năng', 'Nhập kỹ năng...', 'Python, ReactJS, SQL');
+  await addChips(studentPage, 'Thêm chủ đề', 'Nhập chủ đề...', 'NLP, AI');
+  assert.deepEqual(await chips(studentPage, 'profile-skill-chip'), ['Python', 'ReactJS', 'SQL']);
+  assert.deepEqual(await chips(studentPage, 'profile-interest-chip'), ['NLP', 'AI']);
+  const saved = await expectMutation(studentPage, '/api/profile', 'PATCH', () => studentPage.getByRole('button', { name: saveProfile, exact: true }).click());
   assert.equal(saved.name, studentName);
   assert.equal(saved.gpa, 8.5);
+  assert.deepEqual(saved.skills, ['Python', 'ReactJS', 'SQL']);
+  assert.deepEqual(saved.interests, ['NLP', 'AI']);
   assert.equal(saved.consent_ai, false);
   await studentPage.getByRole('status').filter({ hasText: 'Đã lưu hồ sơ' }).waitFor();
   checked('Student profile saved through UI, including GPA, skills and local-only consent');
 
   const pdfPath = path.join(artifactDir, 'fictitious-cv.pdf');
   await writeFile(pdfPath, pdfFixture());
+  const draftSkills = ['Python', 'ReactJS', 'DraftTag'];
   await studentPage.getByLabel(/GPA/i).fill('9.0');
-  await studentPage.getByLabel('Kỹ năng hiện có', { exact: true }).fill('Python, ReactJS, DraftTag');
+  await studentPage.getByRole('button', { name: 'Xóa SQL', exact: true }).click();
+  await addChips(studentPage, 'Thêm kỹ năng', 'Nhập kỹ năng...', 'DraftTag');
+  assert.deepEqual(await chips(studentPage, 'profile-skill-chip'), draftSkills);
   const firstDocument = await expectMutation(studentPage, '/api/documents', 'POST', () => studentPage.locator('input[type="file"]').setInputFiles(pdfPath));
   assert.equal(firstDocument.kind, 'cv');
-  const firstDocumentRow = studentPage.locator('.document-row').filter({ hasText: 'fictitious-cv.pdf' });
+  const firstDocumentRow = studentPage.locator('.saved-doc-item').filter({ hasText: 'fictitious-cv.pdf' });
   await firstDocumentRow.waitFor();
   assert.equal(await studentPage.getByLabel(/GPA/i).inputValue(), '9.0');
-  assert.equal(await studentPage.getByLabel('Kỹ năng hiện có', { exact: true }).inputValue(), 'Python, ReactJS, DraftTag');
-  await expectMutation(studentPage, `/api/documents/${firstDocument.id}`, 'DELETE', () => firstDocumentRow.getByRole('button', { name: `Xóa ${firstDocument.filename}`, exact: true }).click());
+  assert.deepEqual(await chips(studentPage, 'profile-skill-chip'), draftSkills);
+  await expectMutation(studentPage, `/api/documents/${firstDocument.id}`, 'DELETE', () => firstDocumentRow.getByRole('button', { name: 'Xóa tài liệu', exact: true }).click());
+  await firstDocumentRow.waitFor({ state: 'detached' });
   assert.equal(await studentPage.getByLabel(/GPA/i).inputValue(), '9.0');
-  assert.equal(await studentPage.getByLabel('Kỹ năng hiện có', { exact: true }).inputValue(), 'Python, ReactJS, DraftTag');
+  assert.deepEqual(await chips(studentPage, 'profile-skill-chip'), draftSkills);
   const document = await expectMutation(studentPage, '/api/documents', 'POST', () => studentPage.locator('input[type="file"]').setInputFiles(pdfPath));
   assert.equal(document.kind, 'cv');
-  await studentPage.locator('.document-row').filter({ hasText: 'fictitious-cv.pdf' }).waitFor();
+  await studentPage.locator('.saved-doc-item').filter({ hasText: 'fictitious-cv.pdf' }).waitFor();
   await studentPage.getByLabel(/GPA/i).fill('8.5');
-  await studentPage.getByLabel('Kỹ năng hiện có', { exact: true }).fill('Python, ReactJS, SQL');
-  await expectMutation(studentPage, '/api/profile', 'PATCH', () => studentPage.getByRole('button', { name: 'Lưu thay đổi', exact: true }).click());
+  await studentPage.getByRole('button', { name: 'Xóa DraftTag', exact: true }).click();
+  await addChips(studentPage, 'Thêm kỹ năng', 'Nhập kỹ năng...', 'SQL');
+  const restored = await expectMutation(studentPage, '/api/profile', 'PATCH', () => studentPage.getByRole('button', { name: saveProfile, exact: true }).click());
+  assert.deepEqual(restored.skills, ['Python', 'ReactJS', 'SQL']);
+  assert.equal(restored.gpa, 8.5);
   await studentPage.screenshot({ path: path.join(artifactDir, 'student-profile.png'), fullPage: true });
   checked('PDF upload and deletion preserve unsaved profile drafts; draft can be saved afterward');
 
@@ -315,10 +342,10 @@ try {
 
   const lecturerPage = await lecturerContext.newPage();
   await lecturerPage.goto(`${webUrl}/applications`);
-  const candidate = lecturerPage.locator('.candidate-card').filter({ hasText: studentName });
+  const candidate = lecturerPage.locator('.app-kanban-box').filter({ hasText: studentName });
   await candidate.waitFor();
   await lecturerPage.screenshot({ path: path.join(artifactDir, 'lecturer-kanban.png'), fullPage: true });
-  await candidate.getByRole('button', { name: studentName, exact: true }).click();
+  await candidate.getByRole('button', { name: 'Chi tiết', exact: true }).click();
   const candidateDialog = lecturerPage.getByRole('dialog', { name: studentName, exact: true });
   await candidateDialog.locator(`a[href="/api/documents/${document.id}/download"]`).waitFor();
   const download = await lecturerContext.request.get(`${webUrl}/api/documents/${document.id}/download`);
@@ -334,6 +361,7 @@ try {
   await candidateDialog.getByRole('button', { name: 'Đóng', exact: true }).click();
 
   await studentPage.goto(`${webUrl}/applications`);
+  await studentPage.getByRole('button', { name: 'Danh sách chi tiết', exact: true }).click();
   await studentPage.locator('.application-card .status-accepted').waitFor();
   await studentPage.locator('.application-card').getByRole('button', { name: 'Xem hồ sơ', exact: true }).click();
   const resultDialog = studentPage.getByRole('dialog', { name: labName, exact: true });
@@ -353,9 +381,9 @@ try {
   // Expire only this suite's SQLite session, then exercise the live shell's 401 handling.
   await execFileAsync(python, ['-c', "import sqlite3,sys; db=sqlite3.connect(sys.argv[1]); db.execute(\"UPDATE sessions SET expires_at='2000-01-01 00:00:00.000000' WHERE user_id=?\", (int(sys.argv[2]),)); db.commit(); db.close()", dbPath, String(registration.user.id)], { windowsHide: true });
   await studentPage.locator('nav a[href="/profile"]').click();
-  await studentPage.getByLabel('Họ và tên', { exact: true }).waitFor();
+  await studentPage.getByLabel(nameLabel).waitFor();
   const expired = studentPage.waitForResponse(response => response.url().endsWith('/api/profile') && response.request().method() === 'PATCH');
-  await studentPage.getByRole('button', { name: 'Lưu thay đổi', exact: true }).click();
+  await studentPage.getByRole('button', { name: saveProfile, exact: true }).click();
   assert.equal((await expired).status(), 401);
   await studentPage.getByRole('heading', { name: 'Chào bạn trở lại.', exact: true }).waitFor();
   assert.equal(await studentPage.locator('.app-shell').count(), 0);

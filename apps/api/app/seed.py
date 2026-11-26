@@ -1,21 +1,20 @@
 """Development catalogue seed; public UIT facts plus clearly marked demo accounts/settings."""
-import json
-from pathlib import Path
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 from app.auth import hash_password
+from app.catalogue import CATALOGUE, UIT_LABS_METADATA, demo_owner_email
 from app.models import Application, ApplicationEvent, Lab, User
 
+__all__ = ["CATALOGUE", "DEMO_PASSWORD", "UIT_LABS_METADATA", "seed_demo", "seed_uit_catalogue"]
+
 DEMO_PASSWORD = "Demo@2026!"
-CATALOGUE = json.loads(Path(__file__).with_name("uit_labs.json").read_text(encoding="utf-8"))
-UIT_LABS_METADATA = CATALOGUE["groups"]
 DEMO_NOTICE = "Thông tin tuyển (GPA, chỉ tiêu, trạng thái) và kỹ năng gợi ý phục vụ demo LabLink, chưa được nhóm nghiên cứu xác nhận."
 
 
 def seed_uit_catalogue(db: Session, *, public_demo: bool = False) -> None:
     """Load directory groups and their demo accounts."""
     for item in UIT_LABS_METADATA:
-        email = "lecturer@lablink.demo" if item["id"] == "nlpuit" else "lecturer2@lablink.demo" if item["id"] == "asic" else f"{item['id']}@lablink.demo"
+        email = demo_owner_email(item["id"])
         owner = db.scalar(select(User).where(User.email == email))
         if owner is None:
             name = f"Giảng viên demo · {item['id'].upper()}" if public_demo else item["supervisor"]
