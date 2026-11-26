@@ -5042,3 +5042,16 @@ td small {
 .catalogue-note { padding: 14px 18px; border: 1px solid var(--border); border-left: 3px solid var(--green-mid); border-radius: 10px; background: var(--paper); color: var(--slate-600); font-size: 13px; line-height: 1.65; }
 .catalogue-note strong { color: var(--ink); }
 .catalogue-note a { color: var(--green-mid); text-decoration: underline; text-underline-offset: 2px; }
+
+.hosted-demo-note {
+  padding: 8px 20px;
+  border-bottom: 1px solid var(--mint-border);
+  background: var(--mint-soft);
+  color: var(--mint-dark);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.login-form.public-demo [hidden] {
+  display: none;
+}

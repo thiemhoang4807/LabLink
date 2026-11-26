@@ -34,7 +34,7 @@ class BodyLimitMiddleware:
         await self.app(scope, bounded_receive, send)
 
 
-def initialize_database():
+def initialize_database(*, public_demo: bool = False):
     if engine.dialect.name == "postgresql":
         with engine.begin() as connection:
             connection.execute(text("CREATE EXTENSION IF NOT EXISTS vector"))
@@ -44,16 +44,15 @@ def initialize_database():
             raise RuntimeError("SEED_DEMO chỉ được phép khi APP_ENV=development")
         from app.seed import seed_demo
         with SessionLocal() as db:
-            seed_demo(db)
+            seed_demo(db, public_demo=public_demo)
 
 
-@asynccontextmanager
-async def lifespan(_app):
-    initialize_database()
-    yield
+def create_app(*, public_demo: bool = False) -> FastAPI:
+    @asynccontextmanager
+    async def lifespan(_app):
+        initialize_database(public_demo=public_demo)
+        yield
 
-
-def create_app() -> FastAPI:
     app = FastAPI(title="LabLink API", version="0.1.0", description="SEApp 2026 · Lab matching and recruitment MVP", lifespan=lifespan)
     app.add_middleware(BodyLimitMiddleware, max_bytes=settings.max_upload_bytes + 65536)
 

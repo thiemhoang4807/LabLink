@@ -57,7 +57,7 @@ export function Dashboard() {
         : "Chưa tải lên · Bấm để thêm tệp PDF",
       done: Boolean(transcriptDoc),
     },
-  ];
+  ].slice(0, import.meta.env.VITE_HOSTED_DEMO === "true" ? 2 : undefined);
 
   const completedSteps = steps.filter((s) => s.done).length;
   const remainingSteps = steps.length - completedSteps;
@@ -173,7 +173,11 @@ export function Dashboard() {
             <div className="cv-mini-pill">
               <span className="cv-mini-ring">{percent}%</span>
               <div>
-                <strong>Độ hoàn thiện CV</strong>
+                <strong>
+                  {import.meta.env.VITE_HOSTED_DEMO === "true"
+                    ? "Độ hoàn thiện hồ sơ"
+                    : "Độ hoàn thiện CV"}
+                </strong>
                 <small>
                   {remainingSteps > 0
                     ? `Còn ${remainingSteps} mục chưa nộp`

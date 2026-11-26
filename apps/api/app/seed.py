@@ -12,18 +12,21 @@ UIT_LABS_METADATA = CATALOGUE["groups"]
 DEMO_NOTICE = "Thông tin tuyển (GPA, chỉ tiêu, trạng thái) và kỹ năng gợi ý phục vụ demo LabLink, chưa được nhóm nghiên cứu xác nhận."
 
 
-def seed_uit_catalogue(db: Session) -> None:
-    """Idempotently add directory labs, without changing any existing lab or account."""
+def seed_uit_catalogue(db: Session, *, public_demo: bool = False) -> None:
+    """Load directory groups and their demo accounts."""
     for item in UIT_LABS_METADATA:
         email = "lecturer@lablink.demo" if item["id"] == "nlpuit" else "lecturer2@lablink.demo" if item["id"] == "asic" else f"{item['id']}@lablink.demo"
         owner = db.scalar(select(User).where(User.email == email))
         if owner is None:
-            owner = User(name=item["supervisor"], email=email, role="lecturer", password_hash=hash_password(DEMO_PASSWORD),
-                         bio=f"Trưởng nhóm nghiên cứu {item['name']} tại Trường ĐH Công nghệ Thông tin (UIT).",
+            name = f"Giảng viên demo · {item['id'].upper()}" if public_demo else item["supervisor"]
+            bio = ("Tài khoản giả lập để trải nghiệm quy trình tuyển của LabLink." if public_demo
+                   else f"Trưởng nhóm nghiên cứu {item['name']} tại Trường ĐH Công nghệ Thông tin (UIT).")
+            owner = User(name=name, email=email, role="lecturer", password_hash=hash_password(DEMO_PASSWORD),
+                         bio=bio,
                          skills=item["skills_suggested"], interests=[item["field"]], university="Trường ĐH Công nghệ Thông tin - ĐHQG-HCM", consent_ai=False)
             db.add(owner)
             db.flush()
-        elif owner.name == "Tài khoản DEMO LabLink":
+        elif not public_demo and owner.name == "Tài khoản DEMO LabLink":
             owner.name = item["supervisor"]
             owner.bio = f"Trưởng nhóm nghiên cứu {item['name']} tại Trường ĐH Công nghệ Thông tin (UIT)."
             owner.university = "Trường ĐH Công nghệ Thông tin - ĐHQG-HCM"
@@ -44,10 +47,10 @@ def seed_uit_catalogue(db: Session) -> None:
     db.flush()
 
 
-def seed_demo(db: Session) -> None:
+def seed_demo(db: Session, *, public_demo: bool = False) -> None:
     if db.scalar(select(User.id).limit(1)) is not None:
         return
-    seed_uit_catalogue(db)
+    seed_uit_catalogue(db, public_demo=public_demo)
     students_data = [
         ("DEMO · Nguyễn Hoàng Nam", "student@lablink.demo", 8.5, ["Python", "ReactJS", "SQL", "PyTorch"], ["NLP", "Generative AI"], "Hồ sơ sinh viên giả lập để trình diễn tìm kiếm và ứng tuyển."),
         ("DEMO · Lê Thảo Vy", "vy@lablink.demo", 9.2, ["Python", "PyTorch", "NLP", "Hugging Face"], ["NLP", "Generative AI"], "Hồ sơ giả lập; dự án và thông tin trong hồ sơ không phải dữ liệu người thật."),
