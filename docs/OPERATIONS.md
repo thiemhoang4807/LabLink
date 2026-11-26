@@ -12,7 +12,7 @@ Tất cả cấu hình trong Compose hiện là **local demo**. `APP_ENV=develop
 
 ## Demo SEApp trên Render Free
 
-`render.yaml` tạo một Docker Web Service ở Singapore. Container phục vụ React và FastAPI trên cùng địa chỉ HTTPS và khởi tạo SQLite với 24 lab cùng hồ sơ giả lập. Chế độ AI mặc định chạy tại máy chủ. Giảng viên trong luồng demo sử dụng tài khoản thử nghiệm dùng chung.
+`render.yaml` tạo một Docker Web Service ở Singapore. Container phục vụ React và FastAPI trên cùng địa chỉ HTTPS và khởi tạo SQLite với 24 lab cùng hồ sơ giả lập. Chế độ AI mặc định chạy tại máy chủ. Giảng viên trong luồng demo sử dụng tài khoản thử nghiệm dùng chung. Tài khoản này mang tên `Giảng viên demo · <MÃ NHÓM>`, còn thẻ lab và trang chi tiết (`lecturer_name`) hiển thị trưởng nhóm theo danh bạ KHCN UIT khi lab vẫn do tài khoản seed tương ứng quản lý.
 
 1. Đăng nhập Render bằng GitHub và kết nối repo LabLink. Trong Render Dashboard, chọn **New → Blueprint** và chọn nhánh có `render.yaml`.
 2. Kiểm tra cấu hình chỉ có một Web Service gói **Free**, lấy mã từ nhánh `main`.
