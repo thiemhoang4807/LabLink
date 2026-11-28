@@ -39,6 +39,16 @@ Render Free có thể ngủ sau 15 phút không hoạt động và thường c�
 
 Blueprint Render chỉ dành cho bản demo SEApp. Triển khai pilot cần cấu hình và quy trình ở trên.
 
+## Demo SEApp trên Vercel + Neon Postgres
+
+Repository đã có sẵn [`vercel.json`](../vercel.json), [`api/index.py`](../api/index.py) và [`requirements.txt`](../requirements.txt) để deploy đồng thời frontend tĩnh React (trên CDN) và API FastAPI Serverless (`/api/*`) trên cùng domain `*.vercel.app` nhằm giữ nguyên cookie same-origin.
+
+1. Đăng nhập Vercel bằng GitHub và chọn **Add New… → Project → Import** repository LabLink (giữ nguyên cài đặt tự nhận diện từ `vercel.json`) rồi bấm **Deploy**.
+2. Để dữ liệu demo không bị reset sau mỗi lần cold start hoặc redeploy, vào tab **Storage → Connect Database → Neon Serverless Postgres** ngay trong project Vercel (tự động gắn `DATABASE_URL` / `POSTGRES_URL` có hỗ trợ `pgvector`), rồi **Redeploy** một lần.
+3. Nếu chưa nối Postgres, API tự fallback sang SQLite tạm tại `/tmp/lablink-vercel-demo.db` (dữ liệu đặt lại theo vòng đời serverless instance).
+
+Lưu ý: Entrypoint Vercel dùng chế độ public demo (`create_vercel_demo`), luôn chạy `AI_MODE=local`, bật `COOKIE_SECURE=true`, gắn `X-Robots-Tag: noindex, nofollow`, tắt `/api/auth/register` và `/api/documents`, đồng thời chỉ dùng cho tài khoản và dữ liệu giả lập.
+
 ## Backup dữ liệu local
 
 Dừng API bằng Ctrl+C để bản copy SQLite nhất quán. Backup **cả** `apps/api/data/lablink.db` và thư mục upload, giữ quyền truy cập chặt; không commit bản backup. Nếu `DATABASE_URL`/`STORAGE_DIR` đã đổi thì dùng đúng đường dẫn thực tế. Không reset DB để sửa một lỗi migration của dữ liệu thật.

@@ -35,15 +35,21 @@ class BodyLimitMiddleware:
 
 
 def initialize_database(*, public_demo: bool = False):
-    if engine.dialect.name == "postgresql":
+    is_postgres = engine.dialect.name == "postgresql"
+    if is_postgres:
         with engine.begin() as connection:
+            connection.execute(text("SELECT pg_advisory_xact_lock(72819402)"))
             connection.execute(text("CREATE EXTENSION IF NOT EXISTS vector"))
-    Base.metadata.create_all(engine)
+            Base.metadata.create_all(connection)
+    else:
+        Base.metadata.create_all(engine)
     if settings.seed_demo:
         if settings.app_env != "development":
             raise RuntimeError("SEED_DEMO chỉ được phép khi APP_ENV=development")
         from app.seed import seed_demo
         with SessionLocal() as db:
+            if is_postgres:
+                db.execute(text("SELECT pg_advisory_xact_lock(72819403)"))
             seed_demo(db, public_demo=public_demo)
 
 

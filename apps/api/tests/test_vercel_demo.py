@@ -1,0 +1,133 @@
+import os
+import subprocess
+import sys
+from pathlib import Path
+
+from app.config import normalize_database_url, resolve_frontend_origins
+
+
+def test_normalize_database_url():
+    assert (
+        normalize_database_url("postgres://user:pass@ep-demo.ap-southeast-1.aws.neon.tech/neondb?sslmode=require")
+        == "postgresql+psycopg://user:pass@ep-demo.ap-southeast-1.aws.neon.tech/neondb?sslmode=require"
+    )
+    assert (
+        normalize_database_url("postgresql://user:pass@host/db")
+        == "postgresql+psycopg://user:pass@host/db"
+    )
+    assert (
+        normalize_database_url("postgresql+psycopg://user:pass@host/db")
+        == "postgresql+psycopg://user:pass@host/db"
+    )
+    assert normalize_database_url("sqlite:////tmp/demo.db") == "sqlite:////tmp/demo.db"
+
+
+def test_resolve_frontend_origins():
+    assert resolve_frontend_origins(None, is_vercel=False) == [
+        "http://localhost:5173",
+        "http://127.0.0.1:5173",
+    ]
+    assert resolve_frontend_origins(
+        "https://custom.example.com/",
+        is_vercel=False,
+    ) == ["https://custom.example.com"]
+
+    assert resolve_frontend_origins(
+        None,
+        is_vercel=True,
+        vercel_hosts=(
+            "lablink-demo.vercel.app",
+            "https://lablink-git-main.vercel.app/",
+            "lablink-demo.vercel.app",
+            "",
+        ),
+    ) == [
+        "https://lablink-demo.vercel.app",
+        "https://lablink-git-main.vercel.app",
+    ]
+
+    assert resolve_frontend_origins(
+        "https://portal.lablink.example/",
+        is_vercel=True,
+        vercel_hosts=("lablink-demo.vercel.app",),
+    ) == [
+        "https://portal.lablink.example",
+        "https://lablink-demo.vercel.app",
+    ]
+
+
+def test_vercel_entrypoint_smoke(tmp_path):
+    repo_root = Path(__file__).resolve().parents[3]
+    db_file = (tmp_path / "vercel-smoke.db").as_posix()
+    script = """
+import importlib.util
+from pathlib import Path
+from fastapi.testclient import TestClient
+
+entrypoint = Path("api/index.py").resolve()
+spec = importlib.util.spec_from_file_location("vercel_api_index", str(entrypoint))
+module = importlib.util.module_from_spec(spec)
+assert spec.loader is not None
+spec.loader.exec_module(module)
+
+with TestClient(module.app, headers={"X-Requested-With": "LabLink"}) as client:
+    health = client.get("/api/health")
+    assert health.status_code == 200, health.text
+    assert health.json()["status"] == "ok"
+    assert health.headers.get("X-Robots-Tag") == "noindex, nofollow"
+
+    labs = client.get("/api/labs")
+    assert labs.status_code == 200, labs.text
+    assert len(labs.json()) == 24
+
+    login_ok = client.post(
+        "/api/auth/login",
+        json={"email": "student@lablink.demo", "password": "Demo@2026!"},
+        headers={"Origin": "https://lablink-demo.vercel.app"},
+    )
+    assert login_ok.status_code == 200, login_ok.text
+    set_cookie = login_ok.headers.get("set-cookie", "")
+    assert "Secure" in set_cookie or "secure" in set_cookie.lower()
+
+    evil_origin = client.post(
+        "/api/auth/login",
+        json={"email": "student@lablink.demo", "password": "Demo@2026!"},
+        headers={"Origin": "https://evil.example"},
+    )
+    assert evil_origin.status_code == 403
+
+    register_res = client.post(
+        "/api/auth/register",
+        json={
+            "name": "Test User",
+            "email": "new@lablink.demo",
+            "password": "Password123!",
+            "role": "student",
+        },
+        headers={"Origin": "https://lablink-demo.vercel.app"},
+    )
+    assert register_res.status_code == 403
+
+    docs_res = client.get("/api/documents")
+    assert docs_res.status_code == 403
+"""
+    env = os.environ.copy()
+    env.update(
+        {
+            "VERCEL": "1",
+            "VERCEL_PROJECT_PRODUCTION_URL": "lablink-demo.vercel.app",
+            "DATABASE_URL": f"sqlite:///{db_file}",
+            "STORAGE_DIR": str(tmp_path / "uploads"),
+            "APP_ENV": "development",
+            "SEED_DEMO": "true",
+            "COOKIE_SECURE": "true",
+            "AI_MODE": "local",
+        }
+    )
+    env.pop("FRONTEND_ORIGINS", None)
+    subprocess.run(
+        [sys.executable, "-c", script],
+        cwd=str(repo_root),
+        env=env,
+        check=True,
+    )

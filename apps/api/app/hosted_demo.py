@@ -33,31 +33,34 @@ class DemoWebFiles(StaticFiles):
             return await super().get_response("index.html", scope)
 
 
-def create_hosted_demo() -> FastAPI:
+def _validate_public_demo_settings(*, require_sqlite: bool) -> None:
     if (
         settings.app_env != "development"
         or not settings.seed_demo
         or not settings.cookie_secure
-        or not settings.database_url.startswith("sqlite:///")
         or os.environ.get("AI_MODE", "local").lower() != "local"
     ):
-        raise RuntimeError("Hosted demo requires SQLite, development seed, Secure cookies and local AI")
+        raise RuntimeError(
+            "Hosted demo requires development seed, Secure cookies and local AI"
+        )
+    if require_sqlite and not settings.database_url.startswith("sqlite:///"):
+        raise RuntimeError("Hosted demo requires SQLite")
     if not settings.frontend_origins or any(
         urlsplit(origin).scheme != "https" or not urlsplit(origin).hostname
         for origin in settings.frontend_origins
     ):
         raise RuntimeError("Hosted demo requires an HTTPS frontend origin")
 
-    web_dir = Path(os.environ.get("LABLINK_DEMO_WEB_DIR", "/app/web"))
-    if not (web_dir / "index.html").is_file():
-        raise RuntimeError("Build the React frontend before serving the demo")
 
-    app = create_app(public_demo=True)
-
+def apply_public_demo_restrictions(app: FastAPI) -> FastAPI:
     @app.middleware("http")
     async def restrict_public_demo(request: Request, call_next) -> Response:
         path = request.url.path.rstrip("/")
-        if path == "/api/auth/register" or path == "/api/documents" or path.startswith("/api/documents/"):
+        if (
+            path == "/api/auth/register"
+            or path == "/api/documents"
+            or path.startswith("/api/documents/")
+        ):
             response = JSONResponse(
                 {"detail": "Bản demo công khai đã tắt đăng ký và truy cập CV/bảng điểm."},
                 status_code=403,
@@ -68,5 +71,21 @@ def create_hosted_demo() -> FastAPI:
         response.headers["X-Robots-Tag"] = "noindex, nofollow"
         return response
 
+    return app
+
+
+def create_hosted_demo() -> FastAPI:
+    _validate_public_demo_settings(require_sqlite=True)
+
+    web_dir = Path(os.environ.get("LABLINK_DEMO_WEB_DIR", "/app/web"))
+    if not (web_dir / "index.html").is_file():
+        raise RuntimeError("Build the React frontend before serving the demo")
+
+    app = apply_public_demo_restrictions(create_app(public_demo=True))
     app.mount("/", DemoWebFiles(directory=web_dir, html=True), name="demo-web")
     return app
+
+
+def create_vercel_demo() -> FastAPI:
+    _validate_public_demo_settings(require_sqlite=False)
+    return apply_public_demo_restrictions(create_app(public_demo=True))
