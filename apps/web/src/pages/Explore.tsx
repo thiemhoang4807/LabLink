@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { useSearchParams, Link } from "react-router-dom";
+import { useSearchParams, Link, useNavigate } from "react-router-dom";
 import {
   Search,
   ArrowUpRight,
@@ -9,16 +9,26 @@ import {
   BookOpen,
   Sparkles,
   Check,
+  CircleAlert,
   LoaderCircle,
   ArrowRight,
   Bookmark,
-  Lightbulb,
+  ChevronDown,
   X,
 } from "lucide-react";
 import { useApp } from "../App";
 import { api, json, errorMessage } from "../api";
 import type { Lab } from "../types";
-import { LabCard, Modal, Tags, Notice, Empty, Spinner, LabCardSkeleton, RetryBanner } from "../components/ui";
+import {
+  LabCard,
+  Modal,
+  Tags,
+  Notice,
+  Empty,
+  Spinner,
+  LabCardSkeleton,
+  RetryBanner,
+} from "../components/ui";
 
 export function Explore() {
   const {
@@ -33,9 +43,12 @@ export function Explore() {
     loading: appLoading,
     dataError,
   } = useApp();
+  const navigate = useNavigate();
   const [params, setParams] = useSearchParams();
-  const [search, setSearch] = useState(""),
+  const urlQuery = params.get("q") || "";
+  const [search, setSearch] = useState(urlQuery),
     [topic, setTopic] = useState("Tất cả"),
+    [showAllTopics, setShowAllTopics] = useState(false),
     [openOnly, setOpenOnly] = useState(true),
     [savedOnly, setSavedOnly] = useState(false),
     [sort, setSort] = useState("match");
@@ -47,6 +60,30 @@ export function Explore() {
     [error, setError] = useState("");
 
   const labId = params.get("lab");
+
+  useEffect(() => {
+    setSearch(urlQuery);
+  }, [urlQuery]);
+
+  const updateSearch = (value: string) => {
+    setSearch(value);
+    const next = new URLSearchParams(params);
+    if (value.trim()) next.set("q", value);
+    else next.delete("q");
+    setParams(next, { replace: true });
+  };
+
+  const openLabDetail = (id: number) => {
+    const next = new URLSearchParams(params);
+    next.set("lab", String(id));
+    setParams(next);
+  };
+
+  const closeLabDetail = () => {
+    const next = new URLSearchParams(params);
+    next.delete("lab");
+    setParams(next);
+  };
 
   useEffect(() => {
     let valid = true;
@@ -62,7 +99,9 @@ export function Explore() {
         .catch((e) => {
           if (valid) {
             notify(errorMessage(e), true);
-            setParams({});
+            const next = new URLSearchParams(params);
+            next.delete("lab");
+            setParams(next);
           }
         })
         .finally(() => {
@@ -72,9 +111,18 @@ export function Explore() {
     return () => {
       valid = false;
     };
-  }, [labId, notify, setParams]);
+  }, [labId, notify, params, setParams]);
 
   const topics = ["Tất cả", ...new Set(labs.flatMap((l) => l.topics))];
+  const visibleTopics =
+    showAllTopics || topics.length <= 9
+      ? topics
+      : [
+          ...new Set([
+            ...topics.slice(0, 9),
+            ...(topic !== "Tất cả" ? [topic] : []),
+          ]),
+        ];
 
   const filtered = useMemo(
     () =>
@@ -118,6 +166,17 @@ export function Explore() {
     }
   };
 
+  const hasActiveFilters = Boolean(
+    search.trim() || topic !== "Tất cả" || !openOnly || savedOnly,
+  );
+
+  const resetAllFilters = () => {
+    updateSearch("");
+    setTopic("Tất cả");
+    setOpenOnly(true);
+    setSavedOnly(false);
+  };
+
   const match = detail
     ? matches.find((m) => m.lab_id === detail.id)
     : undefined;
@@ -129,64 +188,92 @@ export function Explore() {
     );
 
   if (appLoading && !labs.length) {
-    return <div className="page" role="status" aria-label="Đang tải dữ liệu"><LabCardSkeleton /><LabCardSkeleton /><span>Đang tải dữ liệu…</span></div>;
+    return (
+      <div className="page explore-page" role="status" aria-label="Đang tải dữ liệu">
+        <div className="lab-grid explore-grid">
+          <LabCardSkeleton index={0} />
+          <LabCardSkeleton index={1} />
+        </div>
+      </div>
+    );
   }
 
   return (
     <div className="page explore-page">
-      {dataError && <RetryBanner error={dataError} onRetry={() => { void refresh().catch(() => {}); }} />}
-      <section className="explore-hero-banner">
-        <div className="explore-hero-copy">
-          <div className="banner-label">
-            <span />
-            KẾT NỐI VỚI ĐIỀU BẠN QUAN TÂM • UIT
-          </div>
-          <h1>
-            Khám phá phòng lab<span className="heading-dot">.</span>
-          </h1>
+      {dataError && (
+        <RetryBanner
+          error={dataError}
+          onRetry={() => {
+            void refresh().catch(() => {});
+          }}
+        />
+      )}
+
+      <header className="page-heading">
+        <div>
+          <h1>Khám phá phòng lab</h1>
           <p>
-            Danh bạ nhóm nghiên cứu tại Trường Đại học Công nghệ Thông tin (UIT) -
-            ĐHQG-HCM giúp bạn khám phá theo hướng nghiên cứu, kỹ năng gợi ý hoặc
-            nhờ trợ lý AI đối sánh hồ sơ.
+            Danh bạ nhóm nghiên cứu tại Trường ĐH Công nghệ Thông tin (UIT) –
+            ĐHQG-HCM.
           </p>
         </div>
-        <Link className="explore-ai-btn" to="/assistant">
-          <Sparkles size={16} />
-          <span>Nhờ trợ lý AI tìm giúp</span>
-          <ArrowRight size={16} />
-        </Link>
-      </section>
+        <div className="heading-actions-group">
+          <Link className="button secondary" to="/assistant">
+            <Sparkles size={15} aria-hidden="true" />
+            <span>Trợ lý AI</span>
+          </Link>
+        </div>
+      </header>
 
-      <div className="catalogue-note" role="note">
-        <strong>Dữ liệu tuyển dụng là giả lập.</strong> Tên nhóm, lĩnh vực, trưởng nhóm và
-        website lấy từ <a href="https://khcn.uit.edu.vn/node/917" target="_blank" rel="noreferrer">danh bạ KHCN UIT</a>;
-        kỹ năng là gợi ý của dự án. Trạng thái nhận hồ sơ, chỉ tiêu và GPA trên LabLink chỉ là cấu hình demo,
-        chưa phải thông báo tuyển chính thức của các nhóm.
-      </div>
+      <details className="catalogue-note-details">
+        <summary>
+          <span>
+            <strong>Dữ liệu tuyển dụng là giả lập.</strong> Tên nhóm, lĩnh vực
+            và trưởng nhóm từ danh bạ KHCN UIT; trạng thái nhận hồ sơ và chỉ tiêu
+            là cấu hình demo.
+          </span>
+          <span className="catalogue-note-toggle">
+            Chi tiết
+            <ChevronDown size={14} aria-hidden="true" />
+          </span>
+        </summary>
+        <p className="catalogue-note-body">
+          Tên nhóm, lĩnh vực, trưởng nhóm và website lấy từ{" "}
+          <a
+            href="https://khcn.uit.edu.vn/node/917"
+            target="_blank"
+            rel="noreferrer"
+          >
+            danh bạ KHCN UIT
+          </a>
+          ; kỹ năng là gợi ý của dự án. Trạng thái nhận hồ sơ, chỉ tiêu và GPA
+          trên LabLink chỉ là cấu hình demo, chưa phải thông báo tuyển chính
+          thức của các nhóm.
+        </p>
+      </details>
 
-      {/* Thanh Tìm Kiếm (Đã bỏ nút Bộ lọc nâng cao) */}
       <div className="explore-search-bar">
-        <Search size={18} className="explore-search-icon" />
+        <Search size={17} className="explore-search-icon" aria-hidden="true" />
         <input
           aria-label="Tìm tên lab, giảng viên hoặc kỹ năng"
-          placeholder="Tìm theo tên lab, giảng viên UIT, kỹ năng (Python, PyTorch...), hoặc chủ đề nghiên cứu..."
+          placeholder="Tìm theo tên lab, giảng viên UIT, kỹ năng (Python, PyTorch…), hoặc chủ đề nghiên cứu…"
           value={search}
-          onChange={(e) => setSearch(e.target.value)}
+          onChange={(e) => updateSearch(e.target.value)}
         />
         {search && (
           <button
             type="button"
             className="icon-button"
-            onClick={() => setSearch("")}
+            onClick={() => updateSearch("")}
             aria-label="Xóa từ khóa tìm kiếm"
           >
-            <X size={16} />
+            <X size={16} aria-hidden="true" />
           </button>
         )}
       </div>
 
       <div className="topic-tabs" role="group" aria-label="Chủ đề nghiên cứu">
-        {topics.map((t) => (
+        {visibleTopics.map((t) => (
           <button
             type="button"
             key={t}
@@ -196,13 +283,20 @@ export function Explore() {
             {t}
           </button>
         ))}
+        {topics.length > 9 && (
+          <button
+            type="button"
+            className="topic-more-toggle"
+            onClick={() => setShowAllTopics((v) => !v)}
+          >
+            {showAllTopics ? "Thu gọn" : `+${topics.length - 9} chủ đề`}
+          </button>
+        )}
       </div>
 
       <div className="explore-toolbar">
-        <p className="explore-count-text">
-          <span className="count-green-dot" />
-          <strong>Hiển thị {filtered.length} phòng lab tại UIT</strong>
-          <span className="count-semester-sub"> / Kế hoạch tuyển thành viên NCKH</span>
+        <p className="explore-count-text tabular-num">
+          Hiển thị <strong>{filtered.length}</strong> phòng lab tại UIT
         </p>
         <div className="explore-toolbar-controls">
           <label className="checkbox-label">
@@ -211,7 +305,7 @@ export function Explore() {
               checked={openOnly}
               onChange={(e) => setOpenOnly(e.target.checked)}
             />
-          <span>Chỉ hiện lab đang mở trên LabLink</span>
+            <span>Chỉ hiện lab đang mở trên LabLink</span>
           </label>
           <button
             type="button"
@@ -219,8 +313,8 @@ export function Explore() {
             onClick={() => setSavedOnly(!savedOnly)}
             aria-pressed={savedOnly}
           >
-            <Bookmark size={14} />
-            <span>Lab đã lưu ({favorites.length})</span>
+            <Bookmark size={14} aria-hidden="true" />
+            <span className="tabular-num">Lab đã lưu ({favorites.length})</span>
           </button>
           <div className="explore-sort-group">
             <span>Sắp xếp:</span>
@@ -237,31 +331,101 @@ export function Explore() {
         </div>
       </div>
 
+      {hasActiveFilters && (
+        <div className="active-filters-bar" aria-label="Bộ lọc đang áp dụng">
+          <span className="active-filters-label">Đang lọc:</span>
+          {search.trim() && (
+            <button
+              type="button"
+              className="active-filter-chip"
+              onClick={() => updateSearch("")}
+            >
+              <span>Từ khóa: “{search.trim()}”</span>
+              <X size={12} aria-hidden="true" />
+            </button>
+          )}
+          {topic !== "Tất cả" && (
+            <button
+              type="button"
+              className="active-filter-chip"
+              onClick={() => setTopic("Tất cả")}
+            >
+              <span>Chủ đề: {topic}</span>
+              <X size={12} aria-hidden="true" />
+            </button>
+          )}
+          {!openOnly && (
+            <button
+              type="button"
+              className="active-filter-chip"
+              onClick={() => setOpenOnly(true)}
+            >
+              <span>Bao gồm lab tạm đóng</span>
+              <X size={12} aria-hidden="true" />
+            </button>
+          )}
+          {savedOnly && (
+            <button
+              type="button"
+              className="active-filter-chip"
+              onClick={() => setSavedOnly(false)}
+            >
+              <span>Chỉ lab đã lưu</span>
+              <X size={12} aria-hidden="true" />
+            </button>
+          )}
+          <button
+            type="button"
+            className="text-button active-filters-reset"
+            onClick={resetAllFilters}
+          >
+            Đặt lại
+          </button>
+        </div>
+      )}
+
       <div className="lab-grid explore-grid">
-        {filtered.map((lab, i) => (
-          <LabCard
-            key={lab.id}
-            lab={lab}
-            index={i}
-            layout="grid"
-            match={matches.find((m) => m.lab_id === lab.id)}
-            saved={favorites.includes(lab.id)}
-            onSave={() => toggleFavorite(lab.id)}
-            onOpen={() => setParams({ lab: String(lab.id) })}
-          />
-        ))}
+        {filtered.map((lab, i) => {
+          const isLecturer = user.role === "lecturer";
+          const activeApp = !isLecturer
+            ? applications.find(
+                (a) =>
+                  a.lab_id === lab.id &&
+                  !["withdrawn", "rejected"].includes(a.status),
+              )
+            : undefined;
+          return (
+            <LabCard
+              key={lab.id}
+              lab={lab}
+              index={i}
+              layout="grid"
+              match={matches.find((m) => m.lab_id === lab.id)}
+              saved={favorites.includes(lab.id)}
+              hideApply={isLecturer}
+              isOwned={isLecturer && lab.owner_id === user.id}
+              applicationStatus={activeApp?.status}
+              onSave={() => toggleFavorite(lab.id)}
+              onOpen={() =>
+                isLecturer && lab.owner_id === user.id
+                  ? navigate("/manage")
+                  : openLabDetail(lab.id)
+              }
+            />
+          );
+        })}
       </div>
 
       {!filtered.length && (
         <Empty
-          title="Chưa tìm thấy kết nối phù hợp"
-          text="Thử một từ khóa khác hoặc mở rộng bộ lọc chủ đề."
+          title="Chưa tìm thấy phòng lab phù hợp"
+          text="Thử từ khóa khác hoặc đặt lại bộ lọc đang chọn."
           action={
             <button
               type="button"
               className="button secondary"
               onClick={() => {
-                setSearch("");
+                updateSearch("");
                 setTopic("Tất cả");
                 setOpenOnly(false);
                 setSavedOnly(false);
@@ -273,36 +437,12 @@ export function Explore() {
         />
       )}
 
-      <section className="explore-bottom-cta">
-        <div className="cta-left">
-          <span className="cta-icon-box">
-            <Lightbulb size={22} />
-          </span>
-          <div>
-            <h3>Chưa tìm thấy phòng lab phù hợp với đề tài bạn ấp ủ?</h3>
-            <p>
-              Cập nhật định hướng nghiên cứu hoặc trò chuyện cùng Trợ lý AI để
-              kết nối với các nhóm nghiên cứu thuộc các Khoa tại UIT.
-            </p>
-          </div>
-        </div>
-        <div className="cta-actions">
-          <Link to="/profile" className="button secondary">
-            Cập nhật nguyện vọng
-          </Link>
-          <Link to="/assistant" className="button primary">
-            <Sparkles size={15} />
-            <span>Tư vấn đề tài</span>
-          </Link>
-        </div>
-      </section>
-
       {(detail || loading) && (
         <Modal
           title={detail?.name || "Đang mở phòng lab"}
           subtitle={detail?.lecturer_name}
           wide
-          onClose={() => setParams({})}
+          onClose={closeLabDetail}
         >
           {loading ? (
             <Spinner />
@@ -310,24 +450,27 @@ export function Explore() {
             detail && (
               <>
                 <div className="lab-detail-banner">
-                  <div className={`lab-icon large tone-${detail.id % 4}`}>
-                    <FlaskConical size={36} />
+                  <div className="lab-detail-icon" aria-hidden="true">
+                    <FlaskConical size={22} />
                   </div>
-                  <div>
+                  <div className="lab-detail-summary-meta">
                     <Tags values={detail.topics} variant="topic" />
-                    <div className="lab-meta">
-                      <span>
-                        <MapPin size={15} />
+                    <div className="lab-meta tabular-num">
+                      <span className="lab-meta-item">
+                        <MapPin size={14} aria-hidden="true" />
                         {detail.location}
                       </span>
-                      <span>
-                        <Users size={15} />
+                      <span className="lab-meta-item">
+                        <Users size={14} aria-hidden="true" />
                         {detail.capacity} chỉ tiêu
                       </span>
-                      <span>GPA tối thiểu {detail.min_gpa.toFixed(1)}/10</span>
+                      <span className="lab-meta-item">
+                        GPA tối thiểu {detail.min_gpa.toFixed(1)}/10
+                      </span>
                     </div>
                   </div>
                 </div>
+
                 <div className="detail-sections">
                   <section>
                     <h3>Không gian nghiên cứu</h3>
@@ -335,43 +478,63 @@ export function Explore() {
                       {detail.description || detail.summary}
                     </p>
                   </section>
+
                   <section>
                     <h3>Kỹ năng tham khảo</h3>
                     <Tags values={detail.skills} variant="skill" />
                   </section>
+
                   {match && (
                     <section className="match-explanation">
-                      <h3>
-                        <Sparkles size={17} />
-                        Vì sao lab này phù hợp?
-                      </h3>
+                      <div className="match-explanation-head">
+                        <h3>
+                          <Sparkles size={16} aria-hidden="true" />
+                          Vì sao lab này phù hợp?
+                        </h3>
+                        <span className="match-explanation-score tabular-num">
+                          <span className="match-meter" aria-hidden="true">
+                            <i
+                              style={{
+                                transform: `scaleX(${Math.max(0.04, Math.min(1, Math.round(match.score) / 100))})`,
+                              }}
+                            />
+                          </span>
+                          <strong>{Math.round(match.score)}% phù hợp</strong>
+                        </span>
+                      </div>
                       {match.reasons.map((r, i) => (
-                        <p key={i}>
-                          <Check size={15} />
-                          {r}
+                        <p key={i} className="match-reason-row">
+                          <Check size={14} aria-hidden="true" />
+                          <span>{r}</span>
                         </p>
                       ))}
                       {match.gaps.map((g, i) => (
-                        <small key={i}>{g}</small>
+                        <p key={i} className="match-gap-row">
+                          <CircleAlert size={14} aria-hidden="true" />
+                          <span>{g}</span>
+                        </p>
                       ))}
                     </section>
                   )}
+
                   <section>
                     <h3>
-                      <BookOpen size={18} />
+                      <BookOpen size={16} aria-hidden="true" />
                       Công trình nghiên cứu ({detail.publications?.length || 0})
                     </h3>
                     {detail.publications?.length ? (
                       <div className="publications">
                         {detail.publications.map((p) => (
                           <article key={p.id}>
-                            <span>{p.year || "Nghiên cứu"}</span>
+                            <span className="tabular-num">
+                              {p.year || "Nghiên cứu"}
+                            </span>
                             <h4>{p.title}</h4>
                             {p.abstract && <p>{p.abstract}</p>}
                             {p.url && /^https?:\/\//.test(p.url) && (
                               <a href={p.url} target="_blank" rel="noreferrer">
                                 Xem nguồn
-                                <ArrowUpRight size={14} />
+                                <ArrowUpRight size={14} aria-hidden="true" />
                               </a>
                             )}
                           </article>
@@ -383,6 +546,7 @@ export function Explore() {
                       </p>
                     )}
                   </section>
+
                   {detail.website && /^https?:\/\//.test(detail.website) && (
                     <a
                       className="text-link"
@@ -391,10 +555,11 @@ export function Explore() {
                       rel="noreferrer"
                     >
                       Website phòng lab
-                      <ArrowUpRight size={16} />
+                      <ArrowUpRight size={15} aria-hidden="true" />
                     </a>
                   )}
                 </div>
+
                 {user.role === "student" && (
                   <div className="detail-apply">
                     {existing ? (
@@ -438,27 +603,29 @@ export function Explore() {
                           </button>
                           <button className="button primary" disabled={busy}>
                             {busy && (
-                              <LoaderCircle className="spin" size={16} />
+                              <LoaderCircle className="spin" size={16} aria-hidden="true" />
                             )}
                             Gửi hồ sơ
-                            <ArrowRight size={17} />
+                            <ArrowRight size={16} aria-hidden="true" />
                           </button>
                         </div>
                       </form>
                     ) : (
                       <div className="apply-row">
                         <div>
-                          <strong>Sẵn sàng cho hành trình mới?</strong>
+                          <strong>Ứng tuyển vào phòng lab</strong>
                           <small>
-                            Chia sẻ câu chuyện của bạn với giảng viên hướng dẫn.
+                            Gửi lời giới thiệu cùng hồ sơ hiện tại tới giảng
+                            viên hướng dẫn.
                           </small>
                         </div>
                         <button
+                          type="button"
                           className="button primary"
                           onClick={() => setApply(true)}
                         >
                           Ứng tuyển vào lab
-                          <ArrowUpRight size={17} />
+                          <ArrowUpRight size={16} aria-hidden="true" />
                         </button>
                       </div>
                     )}

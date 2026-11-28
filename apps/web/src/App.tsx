@@ -13,29 +13,25 @@ import {
   Routes,
   useLocation,
   useNavigate,
+  useSearchParams,
   Navigate,
   Link,
 } from "react-router-dom";
 import {
-  LayoutDashboard,
-  Compass,
-  Layers3,
-  Sparkles,
-  UserRound,
-  LogOut,
-  ArrowUpRight,
+  ArrowLeft,
   ArrowRight,
   Bell,
-  Search,
-  Menu,
-  X,
+  Compass,
   FlaskConical,
-  ChevronDown,
-  BookOpen,
-  ShieldCheck,
+  Layers3,
+  LayoutDashboard,
   LoaderCircle,
-  GraduationCap,
-  Lightbulb,
+  LogOut,
+  Menu,
+  Search,
+  Sparkles,
+  UserRound,
+  X,
 } from "lucide-react";
 import { api, json, errorMessage, ApiError } from "./api";
 import type { User, Lab, Application, Match, DashboardMetrics } from "./types";
@@ -53,6 +49,7 @@ import { Applications } from "./pages/Applications";
 import { Assistant } from "./pages/Assistant";
 import { Profile } from "./pages/Profile";
 import { ManageLabs } from "./pages/ManageLabs";
+import { Landing } from "./pages/Landing";
 
 interface AppData {
   user: User;
@@ -71,6 +68,7 @@ const DataContext = createContext<AppData | null>(null);
 export const useApp = () => useContext(DataContext)!;
 
 export function App() {
+  const navigate = useNavigate();
   const [user, setUser] = useState<User | null>(null);
   const [booting, setBooting] = useState(true);
   const [bootError, setBootError] = useState("");
@@ -162,10 +160,11 @@ export function App() {
       setFavorites([]);
       setDataError("");
       setLoading(false);
+      navigate("/login", { replace: true });
     };
     window.addEventListener("lablink:unauthorized", expired);
     return () => window.removeEventListener("lablink:unauthorized", expired);
-  }, []);
+  }, [navigate]);
 
   useEffect(() => {
     if (user?.id) {
@@ -216,6 +215,7 @@ export function App() {
       setDataError("");
       setLoading(false);
       setFavorites([]);
+      navigate("/login", { replace: true });
     }
   };
 
@@ -232,7 +232,21 @@ export function App() {
           <Spinner />
         </div>
       ) : !user ? (
-        <Login onLogin={login} bootError={bootError} onRetry={boot} />
+        <Routes>
+          <Route path="/" element={<Landing />} />
+          <Route
+            path="/login"
+            element={
+              <Login onLogin={login} bootError={bootError} onRetry={boot} />
+            }
+          />
+          <Route
+            path="*"
+            element={
+              <Login onLogin={login} bootError={bootError} onRetry={boot} />
+            }
+          />
+        </Routes>
       ) : (
         <DataContext.Provider
           value={{
@@ -252,6 +266,7 @@ export function App() {
           <Shell onLogout={logout}>
             <Routes>
               <Route path="/" element={<Dashboard />} />
+              <Route path="/login" element={<Navigate to="/" replace />} />
               <Route path="/explore" element={<Explore />} />
               <Route path="/applications" element={<Applications />} />
               <Route path="/assistant" element={<Assistant />} />
@@ -275,10 +290,11 @@ export function App() {
         <div
           className={`toast ${toast.error ? "toast-error" : ""}`}
           role="status"
+          aria-live="polite"
         >
           <span>{toast.message}</span>
           <button aria-label="Đóng thông báo" onClick={() => setToast(null)}>
-            <X size={18} />
+            <X size={18} aria-hidden="true" />
           </button>
         </div>
       )}
@@ -288,13 +304,28 @@ export function App() {
 
 export function Brand() {
   return (
-    <div className="brand">
-      <span className="brand-mark">
-        <i />
-        <b>L</b>
+    <div className="brand" translate="no">
+      <span className="brand-mark" aria-hidden="true">
+        <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
+          <path
+            d="M8 2.25L13 5.25V10.75L8 13.75L3 10.75V5.25L8 2.25Z"
+            stroke="currentColor"
+            strokeWidth="1.5"
+            strokeLinejoin="round"
+          />
+          <path
+            d="M8 2.25V8M8 8L13 5.25M8 8L3 5.25"
+            stroke="currentColor"
+            strokeWidth="1.35"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            opacity="0.82"
+          />
+          <circle cx="8" cy="8" r="1.65" className="brand-prism-core" />
+        </svg>
       </span>
-      <span>
-        lablink<span className="brand-dot">.</span>
+      <span className="brand-wordmark" translate="no">
+        lablink
       </span>
     </div>
   );
@@ -309,11 +340,18 @@ function Login({
   bootError: string;
   onRetry: () => void;
 }) {
-  const [register, setRegister] = useState(false),
+  const [params] = useSearchParams();
+  const [register, setRegister] = useState(
+    () => params.get("mode") === "register",
+  ),
     [busy, setBusy] = useState(false),
     [error, setError] = useState("");
   const navigate = useNavigate();
   const publicDemo = import.meta.env.VITE_HOSTED_DEMO === "true";
+
+  useEffect(() => {
+    setRegister(params.get("mode") === "register");
+  }, [params]);
 
   const submit = async (body: Record<string, string>, demo = false) => {
     setBusy(true);
@@ -334,70 +372,52 @@ function Login({
 
   return (
     <div className="login-page">
-      <section className="login-story">
-        <Brand />
-        <div className="story-content">
-          <span className="eyebrow light">MỘT Ý TƯỞNG. NHIỀU KHẢ NĂNG.</span>
-          <h1>
-            Nghiên cứu hay
-            <br />
-            bắt đầu từ một
-            <br />
-            <em>kết nối đúng.</em>
-          </h1>
-          <p>
-            Tìm người hướng dẫn, khám phá phòng lab tại Trường Đại học Công nghệ
-            Thông tin (UIT) và đưa ý tưởng của bạn tiến xa hơn.
-          </p>
-          <div className="orbit-art" aria-hidden="true">
-            <div className="orbit one" />
-            <div className="orbit two" />
-            <div className="orbit three" />
-            <span className="orbit-node node-one">
-              <FlaskConical size={24} />
-            </span>
-            <span className="orbit-node node-two">
-              <BookOpen size={24} />
-            </span>
-            <span className="orbit-node node-three">
-              <Sparkles size={24} />
-            </span>
-            <div className="orbit-center">
-              <span>Ý TƯỞNG</span>
-              <ArrowUpRight size={52} />
-            </div>
+      <div className="login-topbar">
+        <Link to="/" className="login-back-link">
+          <ArrowLeft size={15} aria-hidden="true" />
+          <span>Trang giới thiệu</span>
+        </Link>
+        <span className="login-topbar-meta">UIT · SEApp 2026</span>
+      </div>
+
+      <div className="login-form-stage">
+        <section
+          className={publicDemo ? "login-card public-demo" : "login-card"}
+          aria-labelledby="login-heading"
+        >
+          <div className="login-brand">
+            <Brand />
           </div>
-        </div>
-        <div className="story-footer">
-          <span>TRƯỜNG ĐH CÔNG NGHỆ THÔNG TIN · ĐHQG-HCM</span>
-          <span>SEApp 2026 ↗</span>
-        </div>
-      </section>
-      <section className="login-form-area">
-        <div className="login-top">
-          KHÔNG GIAN KẾT NỐI NGHIÊN CỨU UIT <span>●</span>
-        </div>
-        <div className={publicDemo ? "login-form public-demo" : "login-form"}>
-          <span className="eyebrow">CHÀO MỪNG ĐẾN LABLINK UIT</span>
-          <h2>{publicDemo ? "Trải nghiệm LabLink" : register ? "Bắt đầu hành trình." : "Chào bạn trở lại."}</h2>
-          <p>
-            {publicDemo
-              ? "Chọn vai trò để vào bản demo."
-              : register
-                ? "Tạo hồ sơ để khám phá cơ hội nghiên cứu phù hợp tại UIT."
-                : "Ý tưởng tiếp theo đang chờ bạn khám phá."}
-          </p>
+          <header className="login-head">
+            <h2 id="login-heading">
+              {publicDemo
+                ? "Trải nghiệm LabLink"
+                : register
+                  ? "Tạo tài khoản"
+                  : "Chào bạn trở lại."}
+            </h2>
+            <p className="login-subtitle">
+              {publicDemo
+                ? "Chọn vai trò để vào bản demo."
+                : register
+                  ? "Tạo hồ sơ để bắt đầu khám phá phòng lab tại UIT."
+                  : "Đăng nhập để tiếp tục với LabLink UIT."}
+            </p>
+          </header>
+
           {bootError && (
             <div className="notice notice-error">
               <div>
                 {bootError}{" "}
-                <button className="text-button" onClick={onRetry}>
+                <button type="button" className="text-button" onClick={onRetry}>
                   Kết nối lại
                 </button>
               </div>
             </div>
           )}
+
           <form
+            className="login-form"
             hidden={publicDemo}
             onSubmit={(e) => {
               e.preventDefault();
@@ -426,6 +446,7 @@ function Login({
                 name="email"
                 type="email"
                 required
+                spellCheck={false}
                 autoComplete="email"
                 placeholder="mssv@gm.uit.edu.vn"
               />
@@ -458,29 +479,40 @@ function Login({
                 {error}
               </p>
             )}
-            <button disabled={busy} className="button primary full">
-              {busy ? <LoaderCircle size={18} className="spin" /> : null}
+            <button
+              type="submit"
+              disabled={busy}
+              className="button primary full login-submit"
+            >
+              {busy ? (
+                <LoaderCircle size={16} className="spin" aria-hidden="true" />
+              ) : null}
               {register ? "Tạo tài khoản" : "Đăng nhập"}
-              <ArrowRight size={18} />
+              <ArrowRight size={16} aria-hidden="true" />
             </button>
           </form>
+
           <p className="switch-auth" hidden={publicDemo}>
-            {register ? "Bạn đã có tài khoản?" : "Bạn chưa có tài khoản?"}{" "}
+            {register ? "Đã có tài khoản?" : "Chưa có tài khoản?"}{" "}
             <button
+              type="button"
               onClick={() => {
                 setRegister(!register);
                 setError("");
               }}
               className="text-button"
             >
-              {register ? "Đăng nhập" : "Đăng ký ngay"}
+              {register ? "Đăng nhập" : "Đăng ký"}
             </button>
           </p>
+
           <div className="demo-divider" hidden={publicDemo}>
-            <span>KHÁM PHÁ BẢN DEMO</span>
+            <span>Hoặc dùng tài khoản demo</span>
           </div>
+
           <div className="demo-buttons">
             <button
+              type="button"
               disabled={busy}
               className="button secondary"
               onClick={() =>
@@ -490,10 +522,11 @@ function Login({
                 )
               }
             >
-              <UserRound size={17} />
+              <UserRound size={15} aria-hidden="true" />
               Sinh viên
             </button>
             <button
+              type="button"
               disabled={busy}
               className="button secondary"
               onClick={() =>
@@ -503,24 +536,26 @@ function Login({
                 )
               }
             >
-              <FlaskConical size={17} />
+              <FlaskConical size={15} aria-hidden="true" />
               Giảng viên
             </button>
           </div>
-          {publicDemo && error && <p className="field-error" role="alert">{error}</p>}
+
+          {publicDemo && error && (
+            <p className="field-error" role="alert">
+              {error}
+            </p>
+          )}
+
           <p className="demo-note">
-            Dữ liệu minh họa. Tài khoản demo dùng chung để trải nghiệm luồng ứng
-            tuyển tại UIT.
+            Dữ liệu minh họa dùng chung để trải nghiệm luồng ứng tuyển.
             {publicDemo && (
-              <> Dùng thông tin giả lập. Bản công khai đã tắt đăng ký và tải CV/bảng điểm.</>
+              <> Bản công khai chỉ dùng thông tin giả lập, đã tắt đăng ký và tải tệp.</>
             )}
           </p>
-        </div>
-        <div className="login-bottom">
-          <ShieldCheck size={15} />
-          Quyền riêng tư là một phần của mọi kết nối.
-        </div>
-      </section>
+        </section>
+        <p className="login-footer">UIT · SEApp 2026</p>
+      </div>
     </div>
   );
 }
@@ -532,15 +567,105 @@ function Shell({
   children: ReactNode;
   onLogout: () => void;
 }) {
-  const { user, labs, applications } = useApp();
+  const { user, applications } = useApp();
   const location = useLocation();
   const navigate = useNavigate();
   const [mobileOpen, setMobileOpen] = useState(false),
-    [notifications, setNotifications] = useState(false);
+    [sidebarCollapsed, setSidebarCollapsed] = useState(() => {
+      try {
+        return localStorage.getItem("lablink-sidebar-collapsed") === "true";
+      } catch {
+        return false;
+      }
+    }),
+    [notifications, setNotifications] = useState(false),
+    [topSearch, setTopSearch] = useState(""),
+    [searchFocused, setSearchFocused] = useState(false);
+  const searchInputRef = useRef<HTMLInputElement>(null);
+
+  const toggleSidebar = useCallback(() => {
+    setSidebarCollapsed((prev) => {
+      const next = !prev;
+      try {
+        localStorage.setItem("lablink-sidebar-collapsed", String(next));
+      } catch {
+        /* Keep collapsed preference in memory when storage is unavailable. */
+      }
+      return next;
+    });
+  }, []);
+
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      const target = e.target as HTMLElement | null;
+      const isTyping =
+        target &&
+        (["INPUT", "TEXTAREA", "SELECT"].includes(target.tagName) ||
+          target.isContentEditable);
+
+      if (
+        e.key === "/" &&
+        !e.ctrlKey &&
+        !e.metaKey &&
+        !e.altKey &&
+        !isTyping
+      ) {
+        e.preventDefault();
+        searchInputRef.current?.focus();
+        return;
+      }
+
+      if (!(e.ctrlKey || e.metaKey) || e.key.toLowerCase() !== "b") return;
+      if (window.innerWidth <= 960) return;
+      if (isTyping) return;
+      e.preventDefault();
+      toggleSidebar();
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [toggleSidebar]);
 
   useEffect(() => {
     setMobileOpen(false);
   }, [location.pathname]);
+
+  useEffect(() => {
+    if (location.pathname === "/explore") {
+      setTopSearch(new URLSearchParams(location.search).get("q") || "");
+    }
+  }, [location.pathname, location.search]);
+
+  const handleTopSearchChange = (value: string) => {
+    setTopSearch(value);
+    if (location.pathname === "/explore") {
+      const next = new URLSearchParams(location.search);
+      if (value.trim()) next.set("q", value);
+      else next.delete("q");
+      const qs = next.toString();
+      navigate(`/explore${qs ? `?${qs}` : ""}`, { replace: true });
+    }
+  };
+
+  const handleTopSearchSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    const next = new URLSearchParams(
+      location.pathname === "/explore" ? location.search : "",
+    );
+    if (topSearch.trim()) next.set("q", topSearch.trim());
+    else next.delete("q");
+    const qs = next.toString();
+    navigate(`/explore${qs ? `?${qs}` : ""}`);
+  };
+
+  const clearTopSearch = () => {
+    setTopSearch("");
+    if (location.pathname === "/explore") {
+      const next = new URLSearchParams(location.search);
+      next.delete("q");
+      const qs = next.toString();
+      navigate(`/explore${qs ? `?${qs}` : ""}`, { replace: true });
+    }
+  };
 
   const links = [
     { to: "/", icon: LayoutDashboard, label: "Tổng quan", exact: true },
@@ -558,120 +683,211 @@ function Shell({
   ];
 
   const current =
-    location.pathname === "/" ? "Tổng quan" : location.pathname === "/explore" ? "Khám phá phòng lab" : location.pathname === "/applications" ? (user.role === "lecturer" ? "Quản lý ứng tuyển" : "Hồ sơ ứng tuyển") : location.pathname === "/assistant" ? "Trợ lý nghiên cứu" : location.pathname === "/manage" ? "Phòng lab của tôi" : "Hồ sơ của tôi";
-
-  const openLabsCount = labs.filter((l) => l.is_open).length;
+    location.pathname === "/"
+      ? "Tổng quan"
+      : location.pathname === "/explore"
+        ? "Khám phá phòng lab"
+        : location.pathname === "/applications"
+          ? user.role === "lecturer"
+            ? "Quản lý ứng tuyển"
+            : "Hồ sơ ứng tuyển"
+          : location.pathname === "/assistant"
+            ? "Trợ lý nghiên cứu"
+            : location.pathname === "/manage"
+              ? "Phòng lab của tôi"
+              : "Hồ sơ của tôi";
 
   return (
-    <div className="app-shell">
+    <div className={`app-shell ${sidebarCollapsed ? "sidebar-collapsed" : ""}`}>
+      <a href="#main-content" className="skip-link">
+        Chuyển tới nội dung chính
+      </a>
       {mobileOpen && (
-        <div className="sidebar-overlay" onClick={() => setMobileOpen(false)} />
+        <div
+          className="sidebar-overlay"
+          aria-hidden="true"
+          onClick={() => setMobileOpen(false)}
+        />
       )}
-      <aside className={`sidebar ${mobileOpen ? "mobile-open" : ""}`}>
-        <Link to="/" className="brand-link" aria-label="LabLink tổng quan">
-          <Brand />
-        </Link>
-        <div className="workspace-pill">
-          <span className="workspace-dot" />
-          <span>
-            Không gian {user.role === "student" ? "sinh viên" : "giảng viên"} · UIT
-          </span>
+      <aside
+        id="app-sidebar"
+        aria-hidden={sidebarCollapsed && !mobileOpen ? true : undefined}
+        className={`sidebar ${mobileOpen ? "mobile-open" : ""}`}
+      >
+        <div className="sidebar-header">
+          <Link to="/" className="brand-link" aria-label="LabLink tổng quan">
+            <Brand />
+          </Link>
+          <button
+            type="button"
+            className="icon-button sidebar-close"
+            aria-label="Đóng điều hướng"
+            onClick={() => setMobileOpen(false)}
+          >
+            <X size={18} aria-hidden="true" />
+          </button>
         </div>
-        <nav aria-label="Điều hướng chính">
-          {links.map((l) => (
-            <NavLink
-              key={l.to}
-              to={l.to}
-              end={l.exact}
-              className={({ isActive }) =>
-                `nav-item ${isActive ? "active" : ""}`
-              }
-            >
-              <l.icon size={18} strokeWidth={1.8} />
-              <span>{l.label}</span>
-              {l.ai && <span className="nav-ai">AI</span>}
-              {l.to === "/applications" && applications.length > 0 && (
-                <span className="nav-count">{applications.length}</span>
-              )}
-            </NavLink>
-          ))}
-        </nav>
-        <div className="sidebar-bottom">
-          <div className="sidebar-note">
-            <div>
-              <Lightbulb size={16} className="note-star" />
-              <span>Cơ hội nghiên cứu UIT</span>
+        <div className="sidebar-body">
+          <nav aria-label="Điều hướng chính">
+            {links.map((l) => (
+              <NavLink
+                key={l.to}
+                to={l.to}
+                end={l.exact}
+                className={({ isActive }) =>
+                  `nav-item ${isActive ? "active" : ""}`
+                }
+              >
+                <l.icon size={17} strokeWidth={1.75} aria-hidden="true" />
+                <span>{l.label}</span>
+                {l.ai && <span className="nav-ai">AI</span>}
+                {l.to === "/applications" && applications.length > 0 && (
+                  <span className="nav-count">{applications.length}</span>
+                )}
+              </NavLink>
+            ))}
+          </nav>
+          <div className="sidebar-bottom">
+            <div className="sidebar-user-row">
+              <button
+                type="button"
+                className="sidebar-user-info"
+                onClick={() => navigate("/profile")}
+              >
+                <span className="avatar sm">{initials(user.name)}</span>
+                <span className="sidebar-user-meta">
+                  <strong>{user.name.split(" ").slice(-2).join(" ")}</strong>
+                  <small>
+                    {user.role === "student"
+                      ? user.major || "Sinh viên UIT"
+                      : "Giảng viên UIT"}
+                  </small>
+                </span>
+              </button>
+              <button
+                type="button"
+                className="icon-button sidebar-logout-icon"
+                onClick={onLogout}
+                title="Đăng xuất"
+                aria-label="Đăng xuất"
+              >
+                <LogOut size={15} aria-hidden="true" />
+              </button>
             </div>
-            <p>
-              Hiện có {openLabsCount} phòng lab đang mở nhận hồ sơ trong ứng dụng.
-            </p>
-          </div>
-          <div className="sidebar-user-row">
-            <button
-              className="sidebar-user-info"
-              onClick={() => navigate("/profile")}
-            >
-              <span className="avatar">{initials(user.name)}</span>
-              <span>
-                <strong>{user.name.split(" ").slice(-2).join(" ")}</strong>
-                <small>
-                  {user.role === "student"
-                    ? (user.major || "Sinh viên UIT")
-                    : "Giảng viên UIT"}
-                </small>
-              </span>
-            </button>
-            <button
-              className="icon-button sidebar-logout-icon"
-              onClick={onLogout}
-              title="Đăng xuất"
-              aria-label="Đăng xuất"
-            >
-              <LogOut size={16} />
-            </button>
           </div>
         </div>
       </aside>
 
       <div className="main-shell">
         <header className="topbar">
-          <div className="breadcrumbs">
-            <button
-              className="icon-button mobile-menu"
-              aria-label="Mở điều hướng"
-              onClick={() => setMobileOpen(true)}
-            >
-              <Menu size={22} />
-            </button>
-            <GraduationCap size={17} />
-            <span className="breadcrumb-slash">/</span>
-            <strong>{current}</strong>
-          </div>
-          <div className="topbar-actions">
-            <button className="top-search" onClick={() => navigate("/explore")}>
-              <span>Tìm phòng lab, giảng viên, đề tài...</span>
-              <Search size={15} className="top-search-icon" />
-            </button>
-            <button
-              className="icon-button notification-button"
-              onClick={() => setNotifications(true)}
-              aria-label="Xem cập nhật ứng tuyển"
-            >
-              <Bell size={19} />
-              {applications.length > 0 && <span className="notif-dot" />}
-            </button>
-            <button className="header-logout" onClick={onLogout} aria-label="Đăng xuất"><LogOut size={16} /><span>Đăng xuất</span></button>
-            <span className="role-pill-top">
-              {user.role === "student" ? "SINH VIÊN" : "GIẢNG VIÊN"}
-            </span>
-            <button
-              className="top-user-trigger"
-              onClick={() => navigate("/profile")}
-              title={user.name}
-            >
-              <span className="top-avatar">{initials(user.name)}</span>
-              <ChevronDown size={14} />
-            </button>
+          <div className="topbar-inner">
+            <div className="breadcrumbs">
+              <button
+                type="button"
+                className="icon-button mobile-menu"
+                aria-label="Mở điều hướng"
+                onClick={() => setMobileOpen(true)}
+              >
+                <Menu size={19} aria-hidden="true" />
+              </button>
+              <button
+                type="button"
+                className="icon-button sidebar-toggle"
+                onClick={toggleSidebar}
+                aria-label={
+                  sidebarCollapsed
+                    ? "Hiện thanh điều hướng"
+                    : "Ẩn thanh điều hướng"
+                }
+                title={
+                  sidebarCollapsed
+                    ? "Hiện thanh điều hướng (Ctrl+B)"
+                    : "Ẩn thanh điều hướng (Ctrl+B)"
+                }
+                aria-expanded={!sidebarCollapsed}
+                aria-controls="app-sidebar"
+              >
+                <Menu size={18} aria-hidden="true" />
+              </button>
+              {sidebarCollapsed && (
+                <>
+                  <Link
+                    to="/"
+                    className="brand-link topbar-brand"
+                    aria-label="LabLink tổng quan"
+                  >
+                    <Brand />
+                  </Link>
+                  <span className="topbar-sep" aria-hidden="true" />
+                </>
+              )}
+              <strong>{current}</strong>
+            </div>
+
+            <div className="topbar-actions">
+              <form
+                role="search"
+                className={topSearch ? "top-search has-value" : "top-search"}
+                onSubmit={handleTopSearchSubmit}
+              >
+                <Search size={15} className="top-search-icon" aria-hidden="true" />
+                <input
+                  ref={searchInputRef}
+                  type="search"
+                  value={topSearch}
+                  onChange={(e) => handleTopSearchChange(e.target.value)}
+                  onFocus={() => setSearchFocused(true)}
+                  onBlur={() => setSearchFocused(false)}
+                  onKeyDown={(e) => {
+                    if (e.key === "Escape") {
+                      if (topSearch) {
+                        clearTopSearch();
+                      } else {
+                        searchInputRef.current?.blur();
+                      }
+                    }
+                  }}
+                  aria-label="Tìm phòng lab, giảng viên, đề tài"
+                  placeholder="Tìm phòng lab, giảng viên, đề tài…"
+                />
+                {!topSearch && !searchFocused && (
+                  <kbd className="top-search-kbd" aria-hidden="true">
+                    /
+                  </kbd>
+                )}
+                {topSearch && (
+                  <button
+                    type="button"
+                    className="top-search-clear"
+                    onClick={clearTopSearch}
+                    aria-label="Xóa từ khóa tìm kiếm"
+                  >
+                    <X size={13} aria-hidden="true" />
+                  </button>
+                )}
+              </form>
+
+              <button
+                type="button"
+                className="icon-button notification-button"
+                onClick={() => setNotifications(true)}
+                aria-label="Xem cập nhật ứng tuyển"
+              >
+                <Bell size={17} aria-hidden="true" />
+                {applications.length > 0 && <span className="notif-dot" />}
+              </button>
+
+              <button
+                type="button"
+                className="header-logout"
+                onClick={onLogout}
+                aria-label="Đăng xuất"
+                title="Đăng xuất"
+              >
+                <LogOut size={15} aria-hidden="true" />
+                <span>Đăng xuất</span>
+              </button>
+            </div>
           </div>
         </header>
         {import.meta.env.VITE_HOSTED_DEMO === "true" && (

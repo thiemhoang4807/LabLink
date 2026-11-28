@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { Link } from "react-router-dom";
 import {
   Plus,
   Pencil,
@@ -12,7 +13,7 @@ import {
   Link2,
   Save,
   MapPin,
-  Users,
+  FileText,
 } from "lucide-react";
 import { useApp } from "../App";
 import { api, json, errorMessage } from "../api";
@@ -42,7 +43,7 @@ const tags = (s: string) => [
 ];
 
 export function ManageLabs() {
-  const { user, labs, refresh, notify } = useApp();
+  const { user, labs, applications, refresh, notify } = useApp();
   const owned = labs.filter((l) => l.owner_id === user.id);
   const [editing, setEditing] = useState<Lab | null | undefined>(undefined),
     [form, setForm] = useState(emptyForm),
@@ -207,17 +208,18 @@ export function ManageLabs() {
     <div className="page manage-page">
       <div className="page-heading">
         <div>
-          <div className="eyebrow">KHÔNG GIAN CHO NHỮNG Ý TƯỞNG • UIT</div>
-          <h1>
-            Phòng lab của tôi<span className="heading-dot">.</span>
-          </h1>
+          <h1>Phòng lab của tôi</h1>
           <p>
-            Quản lý thông tin nhóm nghiên cứu tại Trường ĐH Công nghệ Thông tin,
-            tiêu chuẩn tuyển chọn và danh mục công bố khoa học.
+            Quản lý thông tin nhóm nghiên cứu, tiêu chuẩn tuyển chọn và danh mục
+            công bố khoa học.
           </p>
         </div>
-        <button className="button primary" onClick={() => setEditing(null)}>
-          <Plus size={18} />
+        <button
+          type="button"
+          className="button primary"
+          onClick={() => setEditing(null)}
+        >
+          <Plus size={16} aria-hidden="true" />
           Tạo phòng lab mới
         </button>
       </div>
@@ -227,80 +229,96 @@ export function ManageLabs() {
           {owned.map((l) => (
             <article key={l.id} className="panel manage-card">
               <div className="manage-card-top">
-                <div className={`lab-icon tone-${l.id % 4}`}>
-                  <FlaskConical size={24} />
+                <div className="manage-lab-icon" aria-hidden="true">
+                  <FlaskConical size={18} aria-hidden="true" />
                 </div>
-                <span className={`open-label ${!l.is_open ? "closed" : ""}`}>
-                  <i />
+                <span
+                  className={`manage-status-pill ${l.is_open ? "is-open" : "is-closed"}`}
+                >
+                  <i aria-hidden="true" />
                   {l.is_open ? "Đang mở tuyển" : "Tạm ngừng tuyển"}
                 </span>
               </div>
-              <h2>{l.name}</h2>
-              <p>{l.summary}</p>
-              <div className="tags-topic">
-                <Tags values={l.topics} />
+
+              <div className="manage-card-body">
+                <h2>{l.name}</h2>
+                <p className="manage-card-summary">{l.summary}</p>
               </div>
 
-              <div className="lab-meta" style={{ marginTop: 14 }}>
+              {l.topics.length > 0 && (
+                <div className="manage-card-topics">
+                  <Tags values={l.topics} variant="topic" />
+                </div>
+              )}
+
+              <div className="manage-lab-meta">
                 <span>
-                  <MapPin size={14} />
+                  <MapPin size={14} aria-hidden="true" />
                   {l.location || "UIT · TP. Thủ Đức"}
                 </span>
-                <span>
-                  <Users size={14} />
-                  Chỉ tiêu: {l.capacity} sinh viên
+                <span className="tabular-num">
+                  <FileText size={14} aria-hidden="true" />
+                  {applications.filter((a) => a.lab_id === l.id).length} hồ sơ ứng tuyển
                 </span>
               </div>
 
               <div className="manage-numbers">
-                <div>
-                  <strong>{String(l.capacity).padStart(2, "0")}</strong>
+                <div className="manage-metric">
+                  <strong className="tabular-num">{l.capacity}</strong>
                   <span>Vị trí tuyển</span>
                 </div>
-                <div>
-                  <strong>{l.min_gpa.toFixed(2)}</strong>
-                  <span>GPA tối thiểu (Thang 10)</span>
+                <div className="manage-metric">
+                  <strong className="tabular-num">{l.min_gpa.toFixed(2)}</strong>
+                  <span>GPA tối thiểu</span>
                 </div>
-                <div>
-                  <strong>{String(l.publication_count).padStart(2, "0")}</strong>
+                <div className="manage-metric">
+                  <strong className="tabular-num">{l.publication_count}</strong>
                   <span>Công bố KH</span>
                 </div>
               </div>
 
               <div className="manage-actions">
-                <button
-                  className="button secondary small"
-                  onClick={() => setEditing(l)}
-                >
-                  <Pencil size={15} />
-                  Chỉnh sửa
-                </button>
-                <button
-                  className="button primary small"
-                  onClick={() => openResearch(l)}
-                >
-                  <BookOpen size={15} />
-                  Thêm công bố
-                </button>
-                <a
-                  className="icon-button"
-                  href={`/explore?lab=${l.id}`}
+                <div className="manage-actions-primary">
+                  <button
+                    type="button"
+                    className="button secondary small"
+                    onClick={() => setEditing(l)}
+                  >
+                    <Pencil size={14} aria-hidden="true" />
+                    Chỉnh sửa
+                  </button>
+                  <button
+                    type="button"
+                    className="button manage-btn-carbon small"
+                    onClick={() => openResearch(l)}
+                  >
+                    <BookOpen size={14} aria-hidden="true" />
+                    Thêm công bố
+                  </button>
+                </div>
+                <Link
+                  className="icon-button manage-view-link"
+                  to={`/explore?lab=${l.id}`}
                   aria-label={`Xem ${l.name}`}
                   title="Xem dưới góc nhìn sinh viên"
                 >
-                  <ArrowUpRight size={18} />
-                </a>
+                  <ArrowUpRight size={16} aria-hidden="true" />
+                </Link>
               </div>
             </article>
           ))}
         </div>
       ) : (
         <Empty
-          title="Phòng lab đầu tiên bắt đầu từ bạn"
-          text="Thêm hướng nghiên cứu, kỹ năng mong đợi và công trình để sinh viên UIT tìm thấy bạn."
+          title="Chưa có phòng lab nào"
+          text="Thêm thông tin nhóm nghiên cứu, kỹ năng mong đợi và công trình để sinh viên tìm thấy bạn."
           action={
-            <button className="button primary" onClick={() => setEditing(null)}>
-              <Plus size={16} />
+            <button
+              type="button"
+              className="button primary"
+              onClick={() => setEditing(null)}
+            >
+              <Plus size={16} aria-hidden="true" />
               Tạo phòng lab
             </button>
           }
@@ -309,22 +327,20 @@ export function ManageLabs() {
 
       {editing !== undefined && (
         <Modal
-          title={
-            editing ? "Chỉnh sửa phòng lab" : "Tạo một không gian nghiên cứu"
-          }
-          subtitle="Thông tin này hiển thị công khai trên Cổng học thuật LabLink UIT."
+          title={editing ? "Chỉnh sửa phòng lab" : "Tạo phòng lab mới"}
+          subtitle="Thông tin này hiển thị công khai trên hệ thống LabLink."
           wide
           onClose={() => setEditing(undefined)}
         >
           <form
-            className="modal-form"
+            className="manage-modal-form"
             onSubmit={(e) => {
               e.preventDefault();
               void save();
             }}
           >
             <label>
-              Tên phòng lab *
+              <span>Tên phòng lab *</span>
               <input
                 required
                 minLength={3}
@@ -334,56 +350,63 @@ export function ManageLabs() {
                 placeholder="Human-Centered AI & NLP Lab"
               />
             </label>
+
             <label>
-              Giới thiệu ngắn *
+              <span>Giới thiệu ngắn *</span>
               <textarea
                 required
                 maxLength={500}
                 rows={2}
                 value={form.summary}
                 onChange={(e) => field("summary", e.target.value)}
-                placeholder="Một câu chuyện ngắn giúp sinh viên hiểu định hướng chính của lab."
+                placeholder="Tóm tắt ngắn gọn định hướng nghiên cứu chính của phòng lab."
               />
             </label>
+
             <label>
-              Mô tả chi tiết & đề tài trọng điểm
+              <span>Mô tả chi tiết & đề tài trọng điểm</span>
               <textarea
                 rows={4}
                 maxLength={12000}
                 value={form.description}
                 onChange={(e) => field("description", e.target.value)}
-                placeholder="Chi tiết các hướng nghiên cứu, quyền lợi sinh viên, thiết bị hỗ trợ tại UIT..."
+                placeholder="Các hướng nghiên cứu, quyền lợi sinh viên và thiết bị hỗ trợ…"
               />
             </label>
-            <div className="label-action">
-              <span>Chủ đề nghiên cứu (phân cách bằng dấu phẩy)</span>
-              <button
-                type="button"
-                className="text-button"
-                disabled={busy || !form.summary}
-                onClick={() => void classify()}
-              >
-                <Sparkles size={14} />
-                Gợi ý tự động bằng AI
-              </button>
+
+            <div className="manage-field-group">
+              <div className="manage-label-action">
+                <span>Chủ đề nghiên cứu (phân cách bằng dấu phẩy)</span>
+                <button
+                  type="button"
+                  className="text-button"
+                  disabled={busy || !form.summary}
+                  onClick={() => void classify()}
+                >
+                  <Sparkles size={13} aria-hidden="true" />
+                  Gợi ý tự động bằng AI
+                </button>
+              </div>
+              <input
+                aria-label="Chủ đề nghiên cứu"
+                value={form.topics}
+                onChange={(e) => field("topics", e.target.value)}
+                placeholder="Trí tuệ nhân tạo, LLM Alignment, NLP tiếng Việt"
+              />
             </div>
-            <input
-              aria-label="Chủ đề nghiên cứu"
-              value={form.topics}
-              onChange={(e) => field("topics", e.target.value)}
-              placeholder="Trí tuệ nhân tạo, LLM Alignment, NLP tiếng Việt"
-            />
+
             <label>
-              Kỹ năng tìm kiếm ở ứng viên
+              <span>Kỹ năng tìm kiếm ở ứng viên</span>
               <input
                 value={form.skills}
                 onChange={(e) => field("skills", e.target.value)}
                 placeholder="Python, PyTorch, Transformers"
               />
             </label>
-            <div className="form-grid">
+
+            <div className="manage-form-grid">
               <label>
-                GPA tối thiểu (Thang 10)
+                <span>GPA tối thiểu (Thang 10)</span>
                 <input
                   type="number"
                   min="0"
@@ -392,10 +415,11 @@ export function ManageLabs() {
                   required
                   value={form.min_gpa}
                   onChange={(e) => field("min_gpa", e.target.value)}
+                  className="tabular-num"
                 />
               </label>
               <label>
-                Số vị trí tuyển
+                <span>Số vị trí tuyển</span>
                 <input
                   type="number"
                   min="1"
@@ -403,10 +427,11 @@ export function ManageLabs() {
                   required
                   value={form.capacity}
                   onChange={(e) => field("capacity", e.target.value)}
+                  className="tabular-num"
                 />
               </label>
               <label>
-                Địa điểm làm việc tại UIT
+                <span>Địa điểm làm việc tại UIT</span>
                 <input
                   maxLength={200}
                   value={form.location}
@@ -414,9 +439,10 @@ export function ManageLabs() {
                 />
               </label>
               <label>
-                Website / Chuyên trang
+                <span>Website / Chuyên trang</span>
                 <input
                   type="url"
+                  spellCheck={false}
                   maxLength={500}
                   value={form.website}
                   onChange={(e) => field("website", e.target.value)}
@@ -424,15 +450,18 @@ export function ManageLabs() {
                 />
               </label>
             </div>
+
             <label className="checkbox-label">
               <input
                 type="checkbox"
                 checked={form.is_open}
                 onChange={(e) => field("is_open", e.target.checked)}
               />
-              Đang mở nhận hồ sơ ứng tuyển học kỳ này
+              <span>Đang mở nhận hồ sơ ứng tuyển học kỳ này</span>
             </label>
+
             {error && <Notice error>{error}</Notice>}
+
             <div className="form-actions">
               <button
                 type="button"
@@ -441,11 +470,11 @@ export function ManageLabs() {
               >
                 Hủy bỏ
               </button>
-              <button disabled={busy} className="button primary">
+              <button type="submit" disabled={busy} className="button primary">
                 {busy ? (
-                  <LoaderCircle size={16} className="spin" />
+                  <LoaderCircle size={15} className="spin" aria-hidden="true" />
                 ) : (
-                  <Save size={16} />
+                  <Save size={15} aria-hidden="true" />
                 )}
                 Lưu thay đổi phòng lab
               </button>
@@ -461,31 +490,39 @@ export function ManageLabs() {
           wide
           onClose={() => setResearch(null)}
         >
-          <div className="modal-form">
-            <div className="segmented">
+          <div className="manage-modal-form">
+            <div className="segmented" role="tablist">
               <button
+                type="button"
+                role="tab"
+                aria-selected={researchTab === "manual"}
                 className={researchTab === "manual" ? "active" : ""}
                 onClick={() => {
                   setResearchTab("manual");
                   setError("");
                 }}
               >
-                <Pencil size={15} />
+                <Pencil size={14} aria-hidden="true" />
                 Nhập thủ công
               </button>
               <button
+                type="button"
+                role="tab"
+                aria-selected={researchTab === "import"}
                 className={researchTab === "import" ? "active" : ""}
                 onClick={() => {
                   setResearchTab("import");
                   setError("");
                 }}
               >
-                <Globe size={15} />
+                <Globe size={14} aria-hidden="true" />
                 Đồng bộ từ website UIT
               </button>
             </div>
+
             {researchTab === "manual" ? (
               <form
+                className="manage-modal-form"
                 onSubmit={(e) => {
                   e.preventDefault();
                   const el = e.currentTarget;
@@ -493,105 +530,133 @@ export function ManageLabs() {
                 }}
               >
                 <label>
-                  Tên bài báo / công trình khoa học *
+                  <span>Tên bài báo / công trình khoa học *</span>
                   <input name="title" required minLength={3} maxLength={500} />
                 </label>
                 <label>
-                  Tóm tắt (Abstract)
+                  <span>Tóm tắt (Abstract)</span>
                   <textarea name="abstract" rows={4} maxLength={12000} />
                 </label>
-                <div className="form-grid">
+                <div className="manage-form-grid">
                   <label>
-                    Liên kết DOI / Nguồn tham chiếu
+                    <span>Liên kết DOI / Nguồn tham chiếu</span>
                     <input
                       type="url"
                       name="url"
+                      spellCheck={false}
                       maxLength={1000}
                       placeholder="https://…"
                     />
                   </label>
                   <label>
-                    Năm công bố
+                    <span>Năm công bố</span>
                     <input
                       name="year"
                       type="number"
                       min="1950"
                       max="2100"
                       defaultValue="2026"
+                      className="tabular-num"
                     />
                   </label>
                 </div>
-                <button className="button primary" disabled={busy}>
-                  {busy ? (
-                    <LoaderCircle size={16} className="spin" />
-                  ) : (
-                    <Plus size={16} />
-                  )}
-                  Thêm công trình
-                </button>
+                <div className="form-actions">
+                  <button type="submit" className="button primary" disabled={busy}>
+                    {busy ? (
+                      <LoaderCircle
+                        size={15}
+                        className="spin"
+                        aria-hidden="true"
+                      />
+                    ) : (
+                      <Plus size={15} aria-hidden="true" />
+                    )}
+                    Thêm công trình
+                  </button>
+                </div>
               </form>
             ) : (
-              <>
+              <div className="manage-modal-form">
                 <Notice>
                   Nhập trang HTTPS công khai thuộc tên miền được cho phép (mặc
                   định uit.edu.vn). Hệ thống kiểm tra robots.txt. Với Google
                   Scholar, hãy nhập thủ công tên bài và đường dẫn nguồn.
                 </Notice>
                 <form
+                  className="manage-modal-form"
                   onSubmit={(e) => {
                     e.preventDefault();
                     void crawl();
                   }}
                 >
                   <label>
-                    URL trang giảng viên / công trình tại UIT
-                    <div className="input-with-icon">
-                      <Link2 size={17} />
+                    <span>URL trang giảng viên / công trình tại UIT</span>
+                    <div className="manage-input-with-icon">
+                      <Link2 size={15} aria-hidden="true" />
                       <input
                         type="url"
                         required
+                        spellCheck={false}
                         value={importUrl}
                         onChange={(e) => setImportUrl(e.target.value)}
                         placeholder="https://…uit.edu.vn/…"
                       />
                     </div>
                   </label>
-                  <button className="button primary" disabled={busy}>
-                    {busy ? (
-                      <LoaderCircle size={16} className="spin" />
-                    ) : (
-                      <Globe size={16} />
-                    )}
-                    Đọc & xem trước
-                  </button>
+                  <div className="form-actions">
+                    <button
+                      type="submit"
+                      className="button primary"
+                      disabled={busy}
+                    >
+                      {busy ? (
+                        <LoaderCircle
+                          size={15}
+                          className="spin"
+                          aria-hidden="true"
+                        />
+                      ) : (
+                        <Globe size={15} aria-hidden="true" />
+                      )}
+                      Đọc & xem trước
+                    </button>
+                  </div>
                 </form>
+
                 {preview && (
-                  <div className="import-preview">
-                    <span className="eyebrow">KIỂM TRA TRƯỚC KHI LƯU</span>
-                    <h3>{preview.title}</h3>
-                    <p>{preview.summary}</p>
-                    <div className="tags-topic">
-                      <Tags values={preview.topics} />
+                  <div className="manage-import-preview">
+                    <div className="import-preview-head">
+                      <span className="import-preview-label">
+                        Kiểm tra trước khi lưu
+                      </span>
+                      <h3>{preview.title}</h3>
+                      {preview.summary && <p>{preview.summary}</p>}
                     </div>
+                    {preview.topics.length > 0 && (
+                      <Tags values={preview.topics} variant="topic" />
+                    )}
                     {preview.warning && <Notice>{preview.warning}</Notice>}
-                    <div className="publications">
+                    <div className="manage-publications-list">
                       {preview.publications.map((p, i) => (
-                        <article key={i}>
-                          <h4>{p.title}</h4>
-                          <p>{p.abstract}</p>
+                        <article key={i} className="manage-pub-item">
+                          <div className="manage-pub-text">
+                            <h4>{p.title}</h4>
+                            {p.abstract && <p>{p.abstract}</p>}
+                          </div>
                           <button
+                            type="button"
                             className={`button small ${savedImports.includes(i) ? "secondary" : "primary"}`}
                             disabled={busy || savedImports.includes(i)}
                             onClick={() => void confirmImport(i)}
                           >
                             {savedImports.includes(i) ? (
                               <>
-                                <Check size={15} />
+                                <Check size={14} aria-hidden="true" />
                                 Đã lưu
                               </>
                             ) : (
                               <>
-                                <Plus size={15} />
+                                <Plus size={14} aria-hidden="true" />
                                 Xác nhận & lưu
                               </>
                             )}
@@ -607,7 +672,7 @@ export function ManageLabs() {
                     )}
                   </div>
                 )}
-              </>
+              </div>
             )}
             {error && <Notice error>{error}</Notice>}
           </div>

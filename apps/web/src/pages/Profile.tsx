@@ -7,16 +7,11 @@ import {
   Trash2,
   ShieldCheck,
   LoaderCircle,
-  CheckCircle2,
   Eye,
-  RefreshCw,
-  GraduationCap,
-  Lock,
   ExternalLink,
   Plus,
   X,
-  History,
-  Sparkles,
+  Globe,
 } from "lucide-react";
 import { useApp } from "../App";
 import { api, json, errorMessage } from "../api";
@@ -47,6 +42,7 @@ export function Profile() {
   });
   const [busy, setBusy] = useState(false),
     [uploading, setUploading] = useState(false),
+    [dragging, setDragging] = useState(false),
     [error, setError] = useState(""),
     [fileKind, setFileKind] = useState("cv");
 
@@ -80,6 +76,21 @@ export function Profile() {
 
   const skillList = splitTags(form.skills);
   const interestList = splitTags(form.interests);
+
+  const isDirty =
+    form.name.trim() !== (user.name || "").trim() ||
+    form.bio !== (user.bio || "") ||
+    (form.gpa === "" ? null : Number(form.gpa)) !== (user.gpa ?? null) ||
+    skillList.join(",") !== (user.skills || []).join(",") ||
+    interestList.join(",") !== (user.interests || []).join(",") ||
+    form.major.trim() !== (user.major || "").trim() ||
+    (form.year === "" ? null : Number(form.year)) !== (user.year ?? null) ||
+    form.university.trim() !==
+      (
+        user.university || "Trường ĐH Công nghệ Thông tin - ĐHQG-HCM"
+      ).trim() ||
+    form.website.trim() !== (user.website || "").trim() ||
+    form.consent_ai !== user.consent_ai;
 
   const removeSkill = (sk: string) => {
     field(
@@ -188,7 +199,7 @@ export function Profile() {
     },
     {
       done: Boolean(form.bio.trim()),
-      hint: "Viết giới thiệu bản thân (Research Bio)",
+      hint: "Viết giới thiệu bản thân",
     },
     {
       done: Boolean(form.website.trim()),
@@ -203,16 +214,17 @@ export function Profile() {
         user.role === "lecturer" ||
           (user.documents && user.documents.length > 0),
       ),
-      hint: "Tải lên CV hoặc bảng điểm PDF (thông tin do bạn cung cấp)",
+      hint: "Tải lên CV hoặc bảng điểm PDF",
     },
   ].slice(0, import.meta.env.VITE_HOSTED_DEMO === "true" ? 3 : undefined);
+
   const doneCount = completionChecks.filter((c) => c.done).length;
   const completionPercent = Math.round(
     (doneCount / completionChecks.length) * 100,
   );
   const nextMissingHint =
     completionChecks.find((c) => !c.done)?.hint ||
-    "Hồ sơ học thuật tại UIT của bạn đã hoàn thiện tối đa 100%.";
+    "Hồ sơ đã đầy đủ các mục cơ bản.";
 
   const shortName = (form.name || user.name).split(" ").slice(-2).join(" ");
   const gpaNum = Number(form.gpa || user.gpa || 0);
@@ -231,92 +243,78 @@ export function Profile() {
     <div className="page profile-page">
       <div className="page-heading profile-top-bar">
         <div>
-          <div className="eyebrow">
-            TÀI KHOẢN CÁ NHÂN › HỒ SƠ NGHIÊN CỨU & MINH CHỨNG UIT
-          </div>
           <h1>Hồ sơ của tôi</h1>
+          <p>Thông tin học thuật, kỹ năng và tài liệu dùng khi ứng tuyển phòng lab.</p>
         </div>
       </div>
 
       <div className="profile-layout-grid">
         <aside className="profile-left-column">
           <div className="panel profile-id-card">
-            <div className="profile-avatar-wrapper">
-              <div className="profile-big-circle">
-                {initials(form.name || user.name)}
+            <div className="profile-id-top">
+              <div className="profile-id-head">
+                <div className="profile-big-circle" aria-hidden="true">
+                  {initials(form.name || user.name)}
+                </div>
+                <div className="profile-id-text">
+                  <h2 className="profile-display-name">{shortName}</h2>
+                  <p className="profile-display-email">{user.email}</p>
+                </div>
               </div>
-              <span className="avatar-verified-badge" title="Thông tin tự khai">
-                <CheckCircle2 size={14} />
-              </span>
-            </div>
 
-            <h2 className="profile-display-name">{shortName}</h2>
-            <p className="profile-display-email">{user.email}</p>
-
-            <div className="profile-student-badge">
-              <GraduationCap size={14} />
-              <span>
+              <p className="profile-role-line">
                 {user.role === "student"
-                  ? `${form.year ? `Sinh viên năm ${form.year}` : "Sinh viên"} • ${form.major || "UIT"}`
-                  : "Giảng viên hướng dẫn • UIT"}
-              </span>
+                  ? `${form.year ? `Sinh viên năm ${form.year}` : "Sinh viên"} · ${form.major || "UIT"}`
+                  : `Giảng viên hướng dẫn · ${form.major || "UIT"}`}
+              </p>
             </div>
 
-            <div className="profile-metrics-box">
-              <div className="metric-col">
-                <strong>{String(skillList.length).padStart(2, "0")}</strong>
-                <span>Kỹ năng</span>
+            <div className="profile-id-bottom">
+              <div className="profile-metrics-box">
+                <div className="metric-col">
+                  <strong className="tabular-num">{skillList.length}</strong>
+                  <span>Kỹ năng</span>
+                </div>
+                <div className="metric-col">
+                  <strong className="tabular-num">{interestList.length}</strong>
+                  <span>Quan tâm</span>
+                </div>
+                <div className="metric-col">
+                  <strong className="tabular-num">
+                    {user.documents?.length || 0}
+                  </strong>
+                  <span>Tài liệu</span>
+                </div>
               </div>
-              <div className="metric-col">
-                <strong>{String(interestList.length).padStart(2, "0")}</strong>
-                <span>Quan tâm</span>
-              </div>
-              <div className="metric-col">
-                <strong>
-                  {String(user.documents?.length || 0).padStart(2, "0")}
-                </strong>
-                <span>Tài liệu</span>
-              </div>
-            </div>
 
-            <div className="profile-id-footer">
-              <span className="id-verified-left">
-                <CheckCircle2 size={14} />
-                <span>Thông tin tự khai</span>
-              </span>
-              <strong>LabLink</strong>
+              <div className="profile-completion-block">
+                <div className="completion-head">
+                  <span>Độ hoàn thiện</span>
+                  <strong className="tabular-num">{completionPercent}%</strong>
+                </div>
+                <div className="completion-bar" aria-hidden="true">
+                  <span
+                    style={{ transform: `scaleX(${completionPercent / 100})` }}
+                  />
+                </div>
+                <p className="completion-hint">{nextMissingHint}</p>
+              </div>
             </div>
           </div>
 
-          <div className="profile-security-card">
-            <span className="security-shield-box">
-              <ShieldCheck size={20} />
-            </span>
-            <h3>Bạn làm chủ hồ sơ của mình.</h3>
+          <div className="profile-privacy-note">
+            <div className="privacy-note-head">
+              <ShieldCheck size={15} aria-hidden="true" />
+              <h3>Bạn làm chủ hồ sơ của mình.</h3>
+            </div>
             <p>
               {user.role === "student"
-                ? "Giảng viên UIT chỉ xem được toàn bộ thông tin chi tiết và bảng điểm khi bạn chủ động nộp hồ sơ vào phòng lab của họ. Tài liệu chỉ được chia sẻ theo quyền truy cập của đơn chưa rút."
-                : "Bạn chỉ có thể truy vấn hồ sơ của các sinh viên đã chủ động ứng tuyển vào phòng lab của mình tại UIT."}
+                ? "Giảng viên chỉ xem được hồ sơ chi tiết và tài liệu khi bạn chủ động nộp đơn vào phòng lab và chưa rút đơn."
+                : "Bạn chỉ truy cập được hồ sơ của các sinh viên đã chủ động ứng tuyển vào phòng lab của mình."}
             </p>
-            <div className="security-card-foot">
-              <span>
-                <Lock size={12} /> Bảo mật dữ liệu UIT
-              </span>
-              <a href="#privacy">
-                Điều khoản & Bảo mật
-              </a>
-            </div>
-          </div>
-
-          <div className="panel profile-completion-card">
-            <div className="completion-head">
-              <strong>Mức độ hoàn thiện hồ sơ</strong>
-              <span>{completionPercent}%</span>
-            </div>
-            <div className="completion-bar">
-              <span style={{ width: `${completionPercent}%` }} />
-            </div>
-            <p>{nextMissingHint}</p>
+            <a href="#privacy" className="text-link">
+              Quyền riêng tư & AI
+            </a>
           </div>
         </aside>
 
@@ -329,21 +327,16 @@ export function Profile() {
         >
           <section className="panel profile-section-card">
             <div className="profile-section-header">
-              <div className="section-header-left">
-                <span className="section-num-badge">01</span>
-                <div>
-                  <h2>Thông tin cá nhân & Học vấn</h2>
-                  <p>
-                    Dữ liệu do bạn tự khai báo; chưa kết nối cổng thông tin đào tạo.
-                  </p>
-                </div>
+              <div>
+                <h2>Thông tin cá nhân & Học vấn</h2>
+                <p>Thông tin tự khai báo trên LabLink, chưa đồng bộ từ cổng đào tạo.</p>
               </div>
             </div>
 
             <div className="profile-grid-2">
               <label>
                 <span>
-                  Họ và tên <em className="req-star">*</em>
+                  Họ và tên <span className="req-mark">*</span>
                 </span>
                 <input
                   value={form.name}
@@ -357,15 +350,12 @@ export function Profile() {
 
               <label>
                 <span>Trường / Đơn vị đào tạo</span>
-                <div className="input-with-right-icon">
-                  <input
-                    value={form.university}
-                    onChange={(e) => field("university", e.target.value)}
-                    maxLength={200}
-                    placeholder="Trường ĐH Công nghệ Thông tin - ĐHQG-HCM"
-                  />
-                  <Lock size={14} />
-                </div>
+                <input
+                  value={form.university}
+                  onChange={(e) => field("university", e.target.value)}
+                  maxLength={200}
+                  placeholder="Trường ĐH Công nghệ Thông tin - ĐHQG-HCM"
+                />
               </label>
             </div>
 
@@ -408,8 +398,9 @@ export function Profile() {
                       value={form.gpa}
                       onChange={(e) => field("gpa", e.target.value)}
                       placeholder="8.50"
+                      className="tabular-num"
                     />
-                    <span className="gpa-slash">/ 10</span>
+                    <span className="gpa-slash tabular-num">/ 10</span>
                     {form.gpa !== "" && (
                       <span className="gpa-rank-pill">{gpaRank}</span>
                     )}
@@ -417,8 +408,8 @@ export function Profile() {
                 </label>
               </div>
             ) : (
-              <label style={{ marginBottom: 16 }}>
-                <span>Khoa / Bộ môn phụ trách tại UIT</span>
+              <label className="profile-lecturer-major">
+                <span>Khoa / Bộ môn phụ trách</span>
                 <input
                   value={form.major}
                   onChange={(e) => field("major", e.target.value)}
@@ -431,9 +422,10 @@ export function Profile() {
             <label className="profile-full-field">
               <span>Liên kết Portfolio / GitHub học thuật</span>
               <div className="portfolio-input-group">
-                <span className="url-prefix">https://</span>
+                <Globe size={15} className="portfolio-icon" aria-hidden="true" />
                 <input
                   type="url"
+                  spellCheck={false}
                   maxLength={500}
                   value={form.website}
                   onChange={(e) => field("website", e.target.value)}
@@ -444,10 +436,11 @@ export function Profile() {
                     href={form.website}
                     target="_blank"
                     rel="noreferrer"
-                    className="url-ext-btn"
+                    className="icon-button url-ext-btn"
+                    aria-label="Mở liên kết ngoài"
                     title="Mở liên kết"
                   >
-                    <ExternalLink size={14} />
+                    <ExternalLink size={14} aria-hidden="true" />
                   </a>
                 )}
               </div>
@@ -455,8 +448,8 @@ export function Profile() {
 
             <div className="bio-field-wrapper">
               <div className="bio-label-row">
-                <span>Giới thiệu bản thân & Định hướng (Research Bio)</span>
-                <small>{form.bio.length} / 4000 ký tự</small>
+                <span className="field-label-text">Giới thiệu bản thân</span>
+                <small className="tabular-num">{form.bio.length} / 4000</small>
               </div>
               <textarea
                 aria-label="Giới thiệu bản thân"
@@ -464,46 +457,35 @@ export function Profile() {
                 maxLength={4000}
                 value={form.bio}
                 onChange={(e) => field("bio", e.target.value)}
-                placeholder="Sinh viên UIT đam mê nghiên cứu Trí tuệ nhân tạo, Kỹ thuật phần mềm và phát triển hệ thống..."
+                placeholder="Tóm tắt định hướng nghiên cứu, dự án đã làm và mục tiêu tham gia phòng lab…"
               />
             </div>
           </section>
 
           <section className="panel profile-section-card">
             <div className="profile-section-header">
-              <div className="section-header-left">
-                <span className="section-num-badge">02</span>
-                <div>
-                  <h2>Kỹ năng & Định hướng nghiên cứu</h2>
-                  <p>
-                    Thông tin tự khai dùng để đối sánh với lĩnh vực nghiên cứu và
-                    các tiêu chí cấu hình trên LabLink
-                  </p>
-                </div>
+              <div>
+                <h2>Kỹ năng & Định hướng nghiên cứu</h2>
+                <p>Dùng để đối chiếu với tiêu chí và hướng nghiên cứu của các phòng lab.</p>
               </div>
             </div>
 
             <div className="chip-editor-group">
               <div className="chip-group-head">
-                <span className="chip-group-title">
-                  KỸ NĂNG & CÔNG NGHỆ THÀNH THẠO ({skillList.length})
-                </span>
-                <span className="chip-verified-note">
-                  Kỹ năng tự khai
-                </span>
+                <span className="chip-group-title">Kỹ năng & Công nghệ</span>
+                <span className="chip-count tabular-num">{skillList.length}</span>
               </div>
 
               <div className="interactive-chips-list">
                 {skillList.map((sk) => (
                   <span key={sk} className="profile-skill-chip">
-                    <i className="chip-dot" />
                     <span>{sk}</span>
                     <button
                       type="button"
                       onClick={() => removeSkill(sk)}
                       aria-label={`Xóa ${sk}`}
                     >
-                      <X size={12} />
+                      <X size={12} aria-hidden="true" />
                     </button>
                   </span>
                 ))}
@@ -532,34 +514,29 @@ export function Profile() {
                     className="add-chip-trigger"
                     onClick={() => setAddingSkill(true)}
                   >
-                    <Plus size={13} />
+                    <Plus size={13} aria-hidden="true" />
                     <span>Thêm kỹ năng</span>
                   </button>
                 )}
               </div>
             </div>
 
-            <div className="chip-editor-group" style={{ marginTop: 20 }}>
+            <div className="chip-editor-group chip-editor-group-spaced">
               <div className="chip-group-head">
-                <span className="chip-group-title">
-                  CHỦ ĐỀ & LĨNH VỰC NGHIÊN CỨU MONG MUỐN ({interestList.length})
-                </span>
+                <span className="chip-group-title">Lĩnh vực quan tâm</span>
+                <span className="chip-count tabular-num">{interestList.length}</span>
               </div>
 
               <div className="interactive-chips-list">
-                {interestList.map((it, idx) => (
-                  <span
-                    key={it}
-                    className={`profile-interest-chip ${idx < 2 ? "interest-mint" : ""}`}
-                  >
-                    <Sparkles size={12} />
+                {interestList.map((it) => (
+                  <span key={it} className="profile-interest-chip">
                     <span>{it}</span>
                     <button
                       type="button"
                       onClick={() => removeInterest(it)}
                       aria-label={`Xóa ${it}`}
                     >
-                      <X size={12} />
+                      <X size={12} aria-hidden="true" />
                     </button>
                   </span>
                 ))}
@@ -588,7 +565,7 @@ export function Profile() {
                     className="add-chip-trigger"
                     onClick={() => setAddingInterest(true)}
                   >
-                    <Plus size={13} />
+                    <Plus size={13} aria-hidden="true" />
                     <span>Thêm chủ đề</span>
                   </button>
                 )}
@@ -596,173 +573,175 @@ export function Profile() {
             </div>
 
             <div id="privacy" className="profile-ai-consent-box">
-              <div className="consent-top-row">
-                <label className="consent-check-label">
-                  <input
-                    type="checkbox"
-                    checked={form.consent_ai}
-                    onChange={(e) => field("consent_ai", e.target.checked)}
-                  />
-                  <strong>
-                    Cho phép Trợ lý AI xếp hạng mức độ phù hợp khi tìm phòng lab
-                  </strong>
-                </label>
-                <span className="consent-security-pill">Bảo mật</span>
-              </div>
+              <label className="consent-check-label">
+                <input
+                  type="checkbox"
+                  checked={form.consent_ai}
+                  onChange={(e) => field("consent_ai", e.target.checked)}
+                />
+                <span>
+                  Cho phép Trợ lý AI xếp hạng mức độ phù hợp khi tìm phòng lab
+                </span>
+              </label>
               <p>
-                Hệ thống chỉ sử dụng tóm tắt kỹ năng kỹ thuật và chủ đề quan tâm
-                để gợi ý các cơ hội nghiên cứu tương thích nhất tại UIT. Thông
-                tin cá nhân nhạy cảm, mã số sinh viên và bảng điểm chi tiết hoàn
-                toàn không được đưa vào mô hình gợi ý bên ngoài.
+                Chỉ dùng tóm tắt kỹ năng và lĩnh vực quan tâm để gợi ý phòng lab
+                phù hợp. Họ tên, email, mã sinh viên và bảng điểm không được gửi
+                ra dịch vụ bên ngoài.
               </p>
             </div>
           </section>
 
-          {user.role === "student" && import.meta.env.VITE_HOSTED_DEMO !== "true" && (
-            <section className="panel profile-section-card">
-              <div className="profile-section-header">
-                <div className="section-header-left">
-                  <span className="section-num-badge">03</span>
+          {user.role === "student" &&
+            import.meta.env.VITE_HOSTED_DEMO !== "true" && (
+              <section className="panel profile-section-card">
+                <div className="profile-section-header profile-docs-header">
                   <div>
                     <h2>CV & Bảng điểm</h2>
-                    <p>
-                      Tài liệu bạn cung cấp (PDF, tối đa 5 MB; LabLink chưa xác minh nội dung)
-                    </p>
+                    <p>Tệp PDF tối đa 5 MiB dùng kèm khi ứng tuyển phòng lab.</p>
+                  </div>
+                  <div className="doc-kind-selector">
+                    <select
+                      aria-label="Loại tài liệu tải lên"
+                      value={fileKind}
+                      onChange={(e) => setFileKind(e.target.value)}
+                    >
+                      <option value="cv">CV cá nhân (PDF)</option>
+                      <option value="transcript">Bảng điểm (PDF)</option>
+                    </select>
                   </div>
                 </div>
-                <div className="doc-kind-selector">
-                  <select
-                    aria-label="Loại tài liệu tải lên"
-                    value={fileKind}
-                    onChange={(e) => setFileKind(e.target.value)}
-                  >
-                    <option value="cv">Loại: CV cá nhân (PDF)</option>
-                    <option value="transcript">
-                      Loại: Bảng điểm do bạn tải lên (PDF)
-                    </option>
-                  </select>
-                </div>
-              </div>
 
-              <label
-                className={`profile-dropzone ${uploading ? "uploading" : ""}`}
-              >
-                <input
-                  type="file"
-                  accept="application/pdf,.pdf"
-                  disabled={uploading}
-                  onChange={(e) => {
-                    const file = e.target.files?.[0];
-                    if (file) void upload(file);
-                    e.target.value = "";
+                <label
+                  className={`profile-dropzone ${uploading ? "uploading" : ""} ${dragging ? "is-dragging" : ""}`}
+                  onDragOver={(e) => {
+                    e.preventDefault();
+                    if (!uploading) setDragging(true);
                   }}
-                />
-                <span className="dropzone-icon-circle">
-                  {uploading ? (
-                    <LoaderCircle className="spin" size={22} />
-                  ) : (
-                    <UploadCloud size={22} />
-                  )}
-                </span>
-                <div className="dropzone-title">
-                  {uploading ? (
-                    <strong>Đang đọc và lưu tài liệu lên hệ thống…</strong>
-                  ) : (
-                    <>
-                      <strong>Kéo thả tệp PDF tại đây hoặc </strong>
-                      <span className="dropzone-browse-link">
-                        Duyệt từ thiết bị
-                      </span>
-                    </>
-                  )}
-                </div>
-                <small>
-                  Chọn loại tài liệu trước khi tải: CV hoặc Bảng điểm (Max 5 MiB)
-                </small>
-              </label>
+                  onDragLeave={() => setDragging(false)}
+                  onDrop={(e) => {
+                    e.preventDefault();
+                    setDragging(false);
+                    if (uploading) return;
+                    const file = e.dataTransfer.files?.[0];
+                    if (file) void upload(file);
+                  }}
+                >
+                  <input
+                    type="file"
+                    accept="application/pdf,.pdf"
+                    disabled={uploading}
+                    onChange={(e) => {
+                      const file = e.target.files?.[0];
+                      if (file) void upload(file);
+                      e.target.value = "";
+                    }}
+                  />
+                  <span className="dropzone-icon-circle" aria-hidden="true">
+                    {uploading ? (
+                      <LoaderCircle className="spin" size={20} aria-hidden="true" />
+                    ) : (
+                      <UploadCloud size={20} aria-hidden="true" />
+                    )}
+                  </span>
+                  <div className="dropzone-title">
+                    {uploading ? (
+                      <strong>Đang tải tài liệu lên…</strong>
+                    ) : (
+                      <>
+                        <strong>Kéo thả tệp PDF hoặc </strong>
+                        <span className="dropzone-browse-link">
+                          chọn từ thiết bị
+                        </span>
+                      </>
+                    )}
+                  </div>
+                  <small>Định dạng PDF · Tối đa 5 MiB</small>
+                </label>
 
-              <div className="saved-docs-section">
-                <span className="saved-docs-heading">
-                  TÀI LIỆU ĐÃ LƯU TRONG HỆ THỐNG (
-                  {String(user.documents?.length || 0).padStart(2, "0")})
-                </span>
+                {user.documents && user.documents.length > 0 && (
+                  <div className="saved-docs-section">
+                    <div className="saved-docs-head">
+                      <span>Tài liệu đã tải lên</span>
+                      <span className="tabular-num">{user.documents.length}</span>
+                    </div>
 
-                <div className="saved-docs-list">
-                  {user.documents?.map((d) => (
-                    <div className="saved-doc-item" key={d.id}>
-                      <div
-                        className={`saved-doc-icon ${d.kind === "cv" ? "doc-cv" : "doc-transcript"}`}
-                      >
-                        <FileText size={18} />
-                      </div>
-                      <div className="saved-doc-info">
-                        <div className="saved-doc-title-row">
-                          <strong>{d.filename}</strong>
-                          {d.kind === "cv" ? (
-                            <span className="doc-verified-pill">
-                              <CheckCircle2 size={11} /> Đã tải lên
-                            </span>
-                          ) : (
-                            <>
-                              {form.gpa !== "" && (
-                                <span className="doc-gpa-pill">
+                    <div className="saved-docs-list">
+                      {user.documents.map((d) => (
+                        <div className="saved-doc-item" key={d.id}>
+                          <div className="saved-doc-icon" aria-hidden="true">
+                            <FileText size={16} aria-hidden="true" />
+                          </div>
+                          <div className="saved-doc-info">
+                            <div className="saved-doc-title-row">
+                              <strong>{d.filename}</strong>
+                              <span className="doc-kind-pill">
+                                {d.kind === "cv" ? "CV" : "Bảng điểm"}
+                              </span>
+                              {d.kind === "transcript" && form.gpa !== "" && (
+                                <span className="doc-gpa-pill tabular-num">
                                   GPA {Number(form.gpa).toFixed(2)}
                                 </span>
                               )}
-                              <span className="doc-stamp-pill">Chưa xác minh</span>
-                            </>
-                          )}
+                            </div>
+                            <small className="tabular-num">
+                              PDF
+                              {d.created_at
+                                ? ` · ${dateLabel(d.created_at)}`
+                                : ""}
+                            </small>
+                          </div>
+                          <div className="saved-doc-actions">
+                            <a
+                              className="icon-button"
+                              href={`/api/documents/${d.id}/download`}
+                              target="_blank"
+                              rel="noreferrer"
+                              aria-label={`Xem ${d.filename}`}
+                              title="Xem tài liệu"
+                            >
+                              <Eye size={15} aria-hidden="true" />
+                            </a>
+                            <a
+                              className="icon-button"
+                              href={`/api/documents/${d.id}/download`}
+                              download
+                              aria-label={`Tải xuống ${d.filename}`}
+                              title="Tải xuống"
+                            >
+                              <Download size={15} aria-hidden="true" />
+                            </a>
+                            <button
+                              type="button"
+                              className="icon-button delete-button"
+                              onClick={() => void remove(d.id)}
+                              aria-label="Xóa tài liệu"
+                              title="Xóa tài liệu"
+                            >
+                              <Trash2 size={15} aria-hidden="true" />
+                            </button>
+                          </div>
                         </div>
-                        <small>
-                          PDF •{" "}
-                          {d.created_at
-                            ? `Cập nhật ngày ${dateLabel(d.created_at)} bởi ${shortName}`
-                            : `Đã lưu trong hồ sơ của ${shortName}`}
-                        </small>
-                      </div>
-                      <div className="saved-doc-actions">
-                        <a
-                          className="icon-button"
-                          href={`/api/documents/${d.id}/download`}
-                          target="_blank"
-                          rel="noreferrer"
-                          title="Xem tài liệu"
-                        >
-                          <Eye size={16} />
-                        </a>
-                        <a
-                          className="icon-button"
-                          href={`/api/documents/${d.id}/download`}
-                          download
-                          title="Tải xuống"
-                        >
-                          <Download size={16} />
-                        </a>
-                        <button
-                          type="button"
-                          className="icon-button delete-button"
-                          onClick={() => void remove(d.id)}
-                          title="Xóa tài liệu"
-                        >
-                          <Trash2 size={16} />
-                        </button>
-                      </div>
+                      ))}
                     </div>
-                  ))}
-                </div>
-              </div>
-            </section>
-          )}
+                  </div>
+                )}
+              </section>
+            )}
 
           {error && <Notice error>{error}</Notice>}
 
-          <div className="panel profile-save-bar">
-            <div className="save-bar-left">
-              <History size={16} />
-              <span>
-                Các thay đổi sẽ được lưu vào hệ thống máy chủ nghiên cứu UIT
+          <div className={`panel profile-save-bar ${isDirty ? "is-dirty" : ""}`}>
+            <span className="save-bar-status">
+              <span
+                className={`save-status-dot ${isDirty ? "is-dirty" : "is-clean"}`}
+                aria-hidden="true"
+              />
+              <span className="save-bar-note">
+                {isDirty
+                  ? "Có thay đổi chưa lưu."
+                  : "Hồ sơ đã đồng bộ."}
               </span>
-            </div>
+            </span>
             <div className="save-bar-actions">
               <button
                 type="button"
@@ -773,9 +752,9 @@ export function Profile() {
               </button>
               <button type="submit" disabled={busy} className="button primary">
                 {busy ? (
-                  <LoaderCircle size={16} className="spin" />
+                  <LoaderCircle size={15} className="spin" aria-hidden="true" />
                 ) : (
-                  <Save size={16} />
+                  <Save size={15} aria-hidden="true" />
                 )}
                 <span>Lưu thay đổi hồ sơ</span>
               </button>

@@ -3,33 +3,21 @@ import { Link } from "react-router-dom";
 import {
   Sparkles,
   BookOpen,
-  ShieldCheck,
   LoaderCircle,
   RotateCcw,
   Paperclip,
   SlidersHorizontal,
   Send,
-  Database,
   Download,
-  HelpCircle,
-  GraduationCap,
-  CheckCircle2,
-  Compass,
-  Layers3,
   ArrowUpRight,
-  FlaskConical,
+  Copy,
+  Check,
+  ShieldCheck,
 } from "lucide-react";
 import { useApp } from "../App";
 import { api, json, errorMessage } from "../api";
 import type { ChatReply } from "../types";
 import { initials, Notice } from "../components/ui";
-
-const modeLabels: Record<string, string> = {
-  local: "Baseline từ khóa cục bộ · Vector băm",
-  local_fallback: "Truy xuất cục bộ · Dịch vụ AI dự phòng",
-  openai: "Embedding và xếp hạng AI ngoài",
-  openai_embeddings: "OpenAI Embedding · Xếp hạng cục bộ",
-};
 
 const safeSourceUrl = (url?: string) =>
   url &&
@@ -46,25 +34,39 @@ interface ChatMessage {
 interface SuggestedPrompt {
   q: string;
   meta: string;
-  type: "lab" | "skill" | "topic";
 }
 
 export function Assistant() {
   const { user, labs, matches, applications } = useApp();
   const lecturer = user.role === "lecturer";
-  const [messages, setMessages] = useState<ChatMessage[]>([]),
-    [input, setInput] = useState(""),
-    [busy, setBusy] = useState(false),
-    [gpaFilter, setGpaFilter] = useState(false);
+  const [messages, setMessages] = useState<ChatMessage[]>([]);
+  const [input, setInput] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [gpaFilter, setGpaFilter] = useState(false);
+  const [copiedIdx, setCopiedIdx] = useState<number | null>(null);
 
   const bottom = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (copiedIdx === null) return;
+    const t = window.setTimeout(() => setCopiedIdx(null), 1500);
+    return () => window.clearTimeout(t);
+  }, [copiedIdx]);
+
+  const copyAnswer = async (text: string, idx: number) => {
+    try {
+      await navigator.clipboard?.writeText(text);
+      setCopiedIdx(idx);
+    } catch {
+      /* Clipboard unavailable in restricted context. */
+    }
+  };
 
   useEffect(() => {
     bottom.current?.scrollIntoView({ behavior: "smooth", block: "end" });
   }, [messages, busy]);
 
   const dynamicPrompts = useMemo<SuggestedPrompt[]>(() => {
-
     const list: SuggestedPrompt[] = [];
 
     if (lecturer) {
@@ -77,8 +79,7 @@ export function Assistant() {
           q: reqSkills
             ? `Tìm ứng viên có kỹ năng ${reqSkills} và GPA >= ${lab.min_gpa.toFixed(1)} phù hợp với ${lab.name}`
             : `Tìm sinh viên phù hợp với định hướng của ${lab.name}`,
-          meta: `${lab.name} • GPA tối thiểu ≥ ${lab.min_gpa.toFixed(1)}`,
-          type: "lab",
+          meta: `${lab.name} · GPA ≥ ${lab.min_gpa.toFixed(1)}`,
         });
       });
 
@@ -86,8 +87,7 @@ export function Assistant() {
       if (allTopics.length > 0) {
         list.push({
           q: `Ai có kinh nghiệm và quan tâm đến chủ đề ${allTopics.slice(0, 2).join(" hoặc ")}?`,
-          meta: `Đối sánh từ ${applications.length} hồ sơ ứng tuyển trên hệ thống`,
-          type: "topic",
+          meta: `Đối chiếu ${applications.length} hồ sơ ứng tuyển`,
         });
       }
     } else {
@@ -103,9 +103,8 @@ export function Assistant() {
         list.push({
           q: `Đánh giá mức độ phù hợp của hồ sơ tôi với ${topLab.name}`,
           meta: topMatch
-            ? `Điểm gợi ý ${Math.round(topMatch.score)}/100 • ${topLab.lecturer_name}`
-            : `${topLab.lecturer_name} • GPA tối thiểu ≥ ${topLab.min_gpa.toFixed(1)}`,
-          type: "lab",
+            ? `Gợi ý ${Math.round(topMatch.score)}/100 · ${topLab.lecturer_name}`
+            : `${topLab.lecturer_name} · GPA ≥ ${topLab.min_gpa.toFixed(1)}`,
         });
       }
 
@@ -119,8 +118,7 @@ export function Assistant() {
               : skText
                 ? `Tìm phòng lab tại UIT đang cần kỹ năng ${skText}`
                 : `Tìm phòng lab tại UIT có hướng nghiên cứu về ${intText}`,
-          meta: `Dựa trên hồ sơ API (${user.skills?.length || 0} kỹ năng${user.gpa != null ? ` • GPA ${user.gpa.toFixed(2)}` : ""})`,
-          type: "skill",
+          meta: `${user.skills?.length || 0} kỹ năng${user.gpa != null ? ` · GPA ${user.gpa.toFixed(2)}` : ""}`,
         });
       }
 
@@ -133,17 +131,16 @@ export function Assistant() {
         ).length;
         list.push({
           q: `Phòng lab nào trên LabLink có hướng nghiên cứu ${targetTopic} và đang mở nhận hồ sơ?`,
-          meta: `Có ${countLabWithTopic} phòng lab liên quan tại UIT`,
-          type: "topic",
+          meta: `${countLabWithTopic} phòng lab liên quan`,
         });
       }
     }
 
-    return list;
+    return list.slice(0, 3);
   }, [lecturer, labs, matches, applications.length, user]);
 
   const nowTime = () =>
-    new Date().toLocaleTimeString("en-US", {
+    new Date().toLocaleTimeString("vi-VN", {
       hour: "2-digit",
       minute: "2-digit",
     });
@@ -213,21 +210,12 @@ export function Assistant() {
 
   return (
     <div className="page assistant-page">
-      <div className="page-heading assistant-top-heading">
-        <div className="assistant-title-left">
-          <span className="assistant-brain-badge">
-            <Sparkles size={18} />
-          </span>
-          <div>
-            <div className="assistant-title-row">
-              <h1>Trợ lý nghiên cứu AI</h1>
-              <span className="rag-version-pill">TRUY XUẤT CÓ NGUỒN</span>
-            </div>
-            <p>
-              Hỗ trợ đối sánh năng lực thực tế, định hướng đề tài & công bố bài
-              báo khoa học tại Trường ĐH Công nghệ Thông tin
-            </p>
-          </div>
+      <div className="page-heading">
+        <div>
+          <h1>Trợ lý nghiên cứu</h1>
+          <p>
+            Tìm phòng lab, đề tài và kiểm tra độ phù hợp theo hồ sơ của bạn.
+          </p>
         </div>
         <div className="heading-actions-group">
           <button
@@ -239,7 +227,7 @@ export function Assistant() {
               setInput("");
             }}
           >
-            <RotateCcw size={14} />
+            <RotateCcw size={14} aria-hidden="true" />
             Xóa đoạn hội thoại
           </button>
           <button
@@ -247,48 +235,26 @@ export function Assistant() {
             className="button primary small"
             onClick={exportNotes}
           >
-            <Download size={14} />
+            <Download size={14} aria-hidden="true" />
             Xuất ghi chú
           </button>
         </div>
       </div>
 
       <div className="assistant-layout">
-        <section className="chat-panel">
-          <div className="chat-panel-header">
-            <div className="chat-header-left">
-              <span className="assistant-avatar">
-                <Sparkles size={18} />
-              </span>
-              <div>
-                <div className="chat-header-name-row">
-                  <strong>LabLink AI Assistant</strong>
-                  <span className="online-chip">
-                    <i />
-                    Online
-                  </span>
-                </div>
-                <span>Trợ lý đối sánh phòng lab UIT & định hướng học thuật</span>
-              </div>
-            </div>
-            <div className="vector-Engine-badge">
-              <Database size={13} />
-              <span>Vector Match + OpenAI Academic Retrieval</span>
-            </div>
-          </div>
-
+        <section className="chat-panel" aria-label="Hội thoại với trợ lý">
           <div className="chat-messages">
             <article className="chat-message assistant">
-              <span className="assistant-avatar">
-                <Sparkles size={16} />
+              <span className="assistant-avatar" aria-hidden="true">
+                <Sparkles size={15} />
               </span>
               <div className="chat-message-content">
-                <div className="chat-bubble-assistant">
+                <div className="chat-bubble chat-bubble-assistant">
                   <p className="welcome-sync-line">
-                    Chào <strong>{shortName}</strong>!{" "}
+                    Chào <strong>{shortName}</strong>.{" "}
                     {userSkills.length > 0 || user.gpa != null ? (
                       <>
-                        Tôi đã đồng bộ dữ liệu từ hồ sơ của bạn
+                        Hồ sơ hiện có
                         {userSkills.slice(0, 3).map((sk) => (
                           <span key={sk} className="inline-code-pill">
                             {sk}
@@ -302,150 +268,219 @@ export function Assistant() {
                         {userInterests.length > 0 && (
                           <>
                             {" "}
-                            với định hướng quan tâm về{" "}
-                            <strong>{userInterests.join(" & ")}</strong>
+                            và quan tâm{" "}
+                            <strong>{userInterests.join(", ")}</strong>
                           </>
                         )}
                         .
                       </>
                     ) : (
                       <>
-                        Hệ thống đã kết nối với dữ liệu của{" "}
+                        Đã kết nối dữ liệu của{" "}
                         <strong>{labs.length} phòng lab tại UIT</strong>.
                       </>
                     )}
                   </p>
                   <p className="welcome-question-line">
                     {lecturer
-                      ? "Bạn muốn tìm kiếm ứng viên theo kỹ năng, GPA hay đối sánh hồ sơ trong các phòng lab của mình?"
-                      : "Bạn đang tìm nhóm nghiên cứu theo hướng nào, hay muốn xem hồ sơ của mình đối sánh ra sao?"}
+                      ? "Bạn muốn tìm ứng viên theo kỹ năng, GPA hay đề tài nào?"
+                      : "Bạn muốn tìm phòng lab theo hướng nghiên cứu hay kiểm tra độ phù hợp của hồ sơ?"}
                   </p>
                 </div>
-                <span className="chat-timestamp">
-                  Đồng bộ từ API hồ sơ & phòng lab UIT
-                </span>
               </div>
             </article>
 
-            {messages.map((m, i) => (
-              <article
-                className={`chat-message ${m.role} ${m.error ? "chat-error" : ""}`}
-                key={i}
+            {messages.length === 0 && dynamicPrompts.length > 0 && (
+              <div
+                className="chat-zero-prompts"
+                aria-label="Gợi ý câu hỏi bắt đầu nhanh"
               >
-                <span
-                  className={
-                    m.role === "assistant" ? "assistant-avatar" : "avatar"
-                  }
-                >
-                  {m.role === "assistant" ? (
-                    <Sparkles size={16} />
-                  ) : (
-                    initials(user.name)
-                  )}
-                </span>
-                <div className="chat-message-content">
-                  <div
-                    className={
-                      m.role === "assistant"
-                        ? "chat-bubble-assistant"
-                        : "chat-bubble-user"
-                    }
-                  >
-                    <div className="preserve-lines">{m.content}</div>
+                <span className="chat-zero-label">Gợi ý bắt đầu nhanh</span>
+                <div className="chat-zero-list">
+                  {dynamicPrompts.map((item) => (
+                    <button
+                      type="button"
+                      key={item.q}
+                      className="popular-q-btn"
+                      disabled={busy}
+                      onClick={() => void send(item.q)}
+                    >
+                      <strong>{item.q}</strong>
+                      <small>{item.meta}</small>
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
 
-                    {m.reply && (
-                      <>
-                        {m.reply.warning && <Notice>{m.reply.warning}</Notice>}
-                        {m.reply.filters &&
-                          JSON.stringify(m.reply.filters) !== "{}" && (
+            {messages.map((m, i) => {
+              const filterEntries = m.reply?.filters
+                ? Object.entries(m.reply.filters).filter(
+                    ([, v]) => v != null && (!Array.isArray(v) || v.length > 0),
+                  )
+                : [];
+              const modeLabel =
+                m.reply?.mode === "openai"
+                  ? "Chế độ: OpenAI rerank + dữ liệu LabLink"
+                  : "Chế độ: Tìm kiếm từ khóa local (vector băm)";
+
+              return (
+                <article
+                  className={`chat-message ${m.role} ${m.error ? "chat-error" : ""}`}
+                  key={i}
+                >
+                  <span
+                    className={
+                      m.role === "assistant" ? "assistant-avatar" : "avatar sm"
+                    }
+                    aria-hidden="true"
+                  >
+                    {m.role === "assistant" ? (
+                      <Sparkles size={15} />
+                    ) : (
+                      initials(user.name)
+                    )}
+                  </span>
+                  <div className="chat-message-content">
+                    <div
+                      className={
+                        m.role === "assistant"
+                          ? "chat-bubble chat-bubble-assistant"
+                          : "chat-bubble chat-bubble-user"
+                      }
+                    >
+                      <div className="preserve-lines">{m.content}</div>
+
+                      {m.reply && (
+                        <>
+                          {m.reply.warning && <Notice>{m.reply.warning}</Notice>}
+                          {filterEntries.length > 0 && (
                             <div className="filter-summary">
-                              <span>
-                                Điều kiện đã hiểu:{" "}
-                                {Object.entries(m.reply.filters)
-                                  .filter(
-                                    ([, v]) =>
-                                      v != null &&
-                                      (!Array.isArray(v) || v.length > 0),
-                                  )
-                                  .map(
-                                    ([k, v]) =>
-                                      `${k === "skills" ? "kỹ năng" : k === "topics" ? "chủ đề" : k.toUpperCase()}: ${Array.isArray(v) ? v.join(", ") : typeof v === "object" ? Object.values(v as Record<string, unknown>).join(" ") : String(v)}`,
-                                  )
-                                  .join(" · ")}
+                              <span className="filter-summary-label">
+                                Điều kiện đã nhận diện:
                               </span>
+                              <div className="filter-chips-row">
+                                {filterEntries.map(([k, v]) => {
+                                  const keyLabel =
+                                    k === "skills"
+                                      ? "Kỹ năng"
+                                      : k === "topics"
+                                        ? "Chủ đề"
+                                        : k.toUpperCase();
+                                  const valText = Array.isArray(v)
+                                    ? v.join(", ")
+                                    : typeof v === "object"
+                                      ? Object.values(
+                                          v as Record<string, unknown>,
+                                        ).join(" ")
+                                      : String(v);
+                                  return (
+                                    <span key={k} className="filter-chip">
+                                      <strong>{keyLabel}:</strong> {valText}
+                                    </span>
+                                  );
+                                })}
+                              </div>
                             </div>
                           )}
 
-                        {m.reply.sources?.length > 0 && (
-                          <div className="chat-sources">
-                            <small>
-                              <BookOpen size={13} />
-                              PHÒNG LAB & TÀI LIỆU THAM CHIẾU TỪ API
-                            </small>
-                            {m.reply.sources.map((s, j) => (
-                              <div
-                                className="source-lab-card"
-                                key={`${s.id}-${j}`}
-                              >
-                                <span className="source-badge">
-                                  {s.title
-                                    .split(/\s+/)
-                                    .slice(0, 2)
-                                    .map((w) => w[0])
-                                    .join("")
-                                    .toUpperCase()}
-                                </span>
-                                <div className="source-card-body">
-                                  <div className="source-card-top">
-                                    {safeSourceUrl(s.url) ? (
-                                      <a
-                                        target="_blank"
-                                        rel="noreferrer"
-                                        href={s.url}
-                                      >
-                                        {s.title}
-                                        <ArrowUpRight size={13} />
-                                      </a>
-                                    ) : s.type === "lab" && s.entity_id ? (
-                                      <Link to={`/explore?lab=${s.entity_id}`}>
-                                        {s.title}
-                                        <ArrowUpRight size={13} />
-                                      </Link>
-                                    ) : (
-                                      <strong>{s.title}</strong>
-                                    )}
-                                    {s.score != null && (
-                                      <span className="match-pill">
-                                        {Math.round(
-                                          s.score <= 1 ? s.score * 100 : s.score,
-                                        )}
-                                        % Phù hợp
-                                      </span>
-                                    )}
+                          {m.reply.sources?.length > 0 && (
+                            <div className="chat-sources">
+                              <small>
+                                <BookOpen size={13} aria-hidden="true" />
+                                Nguồn tham chiếu
+                              </small>
+                              {m.reply.sources.map((s, j) => (
+                                <div
+                                  className="source-lab-card"
+                                  key={`${s.id}-${j}`}
+                                >
+                                  <span className="source-badge" aria-hidden="true">
+                                    {s.title
+                                      .split(/\s+/)
+                                      .slice(0, 2)
+                                      .map((w) => w[0])
+                                      .join("")
+                                      .toUpperCase()}
+                                  </span>
+                                  <div className="source-card-body">
+                                    <div className="source-card-top">
+                                      {safeSourceUrl(s.url) ? (
+                                        <a
+                                          target="_blank"
+                                          rel="noreferrer"
+                                          href={s.url}
+                                        >
+                                          {s.title}
+                                          <ArrowUpRight
+                                            size={13}
+                                            aria-hidden="true"
+                                          />
+                                        </a>
+                                      ) : s.type === "lab" && s.entity_id ? (
+                                        <Link to={`/explore?lab=${s.entity_id}`}>
+                                          {s.title}
+                                          <ArrowUpRight
+                                            size={13}
+                                            aria-hidden="true"
+                                          />
+                                        </Link>
+                                      ) : (
+                                        <strong>{s.title}</strong>
+                                      )}
+                                      {s.score != null && (
+                                        <span className="match-pill">
+                                          {Math.round(
+                                            s.score <= 1 ? s.score * 100 : s.score,
+                                          )}
+                                          % phù hợp
+                                        </span>
+                                      )}
+                                    </div>
+                                    {s.excerpt && <p>{s.excerpt}</p>}
                                   </div>
-                                  {s.excerpt && <p>{s.excerpt}</p>}
                                 </div>
-                              </div>
-                            ))}
-                          </div>
-                        )}
-                      </>
-                    )}
+                              ))}
+                            </div>
+                          )}
+                        </>
+                      )}
+
+                      {m.role === "assistant" && !m.error && (
+                        <div className="reply-meta-bar">
+                          {m.reply && (
+                            <span className="reply-mode-chip">{modeLabel}</span>
+                          )}
+                          <button
+                            type="button"
+                            className="reply-copy-btn"
+                            onClick={() => void copyAnswer(m.content, i)}
+                          >
+                            {copiedIdx === i ? (
+                              <>
+                                <Check size={12} aria-hidden="true" />
+                                <span>Đã sao chép</span>
+                              </>
+                            ) : (
+                              <>
+                                <Copy size={12} aria-hidden="true" />
+                                <span>Sao chép</span>
+                              </>
+                            )}
+                          </button>
+                        </div>
+                      )}
+                    </div>
+                    {m.time && <span className="chat-timestamp">{m.time}</span>}
                   </div>
-                  <span className="chat-timestamp">
-                    {m.role === "assistant"
-                      ? `${modeLabels[m.reply?.mode || ""] || "Truy xuất dữ liệu"} • ${m.time || ""}`
-                      : `Đã gửi • ${m.time || ""}`}
-                  </span>
-                </div>
-              </article>
-            ))}
+                </article>
+              );
+            })}
 
             {busy && (
               <div className="chat-thinking" role="status">
-                <Sparkles className="pulse" size={17} />
-                <span>Đang đối chiếu cơ sở dữ liệu phòng lab UIT…</span>
-                <LoaderCircle className="spin" size={16} />
+                <LoaderCircle className="spin" size={15} aria-hidden="true" />
+                <span>Đang đối chiếu dữ liệu phòng lab UIT…</span>
               </div>
             )}
             <div ref={bottom} />
@@ -465,7 +500,7 @@ export function Assistant() {
                 value={input}
                 maxLength={2000}
                 onChange={(e) => setInput(e.target.value)}
-                placeholder="Nhập câu hỏi về phòng lab tại UIT, giảng viên, kỹ năng hoặc đề tài nghiên cứu... (Enter để gửi, Shift+Enter xuống dòng)"
+                placeholder="Đặt câu hỏi về phòng lab, giảng viên, kỹ năng hoặc đề tài nghiên cứu…"
                 onKeyDown={(e) => {
                   if (e.key === "Enter" && !e.shiftKey) {
                     e.preventDefault();
@@ -477,7 +512,7 @@ export function Assistant() {
                 <div className="composer-tools-left">
                   {import.meta.env.VITE_HOSTED_DEMO !== "true" && (
                     <Link to="/profile" className="composer-chip-btn">
-                      <Paperclip size={13} />
+                      <Paperclip size={13} aria-hidden="true" />
                       <span>Đính kèm CV/Bảng điểm</span>
                     </Link>
                   )}
@@ -486,14 +521,12 @@ export function Assistant() {
                     className={`composer-chip-btn ${gpaFilter ? "active" : ""}`}
                     onClick={() => setGpaFilter(!gpaFilter)}
                   >
-                    <SlidersHorizontal size={13} />
+                    <SlidersHorizontal size={13} aria-hidden="true" />
                     <span>Lọc GPA &gt;= 8.0</span>
                   </button>
                 </div>
                 <div className="composer-tools-right">
-                  <span className="shift-hint">
-                    Nhấn Shift + Enter để xuống hàng
-                  </span>
+                  <span className="shift-hint">Shift + Enter để xuống dòng</span>
                   <button
                     type="submit"
                     className="send-button"
@@ -501,107 +534,63 @@ export function Assistant() {
                     aria-label="Gửi câu hỏi"
                   >
                     {busy ? (
-                      <LoaderCircle size={17} className="spin" />
+                      <LoaderCircle size={16} className="spin" aria-hidden="true" />
                     ) : (
-                      <Send size={16} />
+                      <Send size={15} aria-hidden="true" />
                     )}
                   </button>
                 </div>
               </div>
             </form>
-            <div className="composer-verify-foot">
-              <CheckCircle2 size={13} />
-              <span>
-                Gợi ý lấy từ dữ liệu được phép truy xuất; hãy kiểm tra nguồn và yêu cầu với giảng viên.
-              </span>
-            </div>
           </div>
         </section>
 
-        <aside className="assistant-sidebar">
-          <div className="panel assistant-side-card">
-            <div className="side-card-head">
-              <div className="side-card-title">
-                <span className="side-icon-box">
-                  <Layers3 size={16} />
-                </span>
-                <div>
-                  <h3>Ngữ cảnh hồ sơ</h3>
-                  <small>Dữ liệu tự động nạp từ API profile</small>
-                </div>
-              </div>
+        <aside className="assistant-sidebar" aria-label="Thông tin ngữ cảnh">
+          <div className="assistant-rail-section">
+            <div className="assistant-rail-head">
+              <h2>Hồ sơ của bạn</h2>
               <Link to="/profile" className="text-link">
                 Chỉnh sửa
               </Link>
             </div>
-
             <div className="context-user-pill">
               <div className="context-user-left">
-                <span
-                  className="avatar"
-                  style={{ width: 30, height: 30, fontSize: 11 }}
-                >
+                <span className="avatar xs" aria-hidden="true">
                   {initials(user.name)}
                 </span>
                 <strong>{shortName}</strong>
               </div>
               <span className="context-gpa-badge">
                 {user.gpa != null
-                  ? `GPA ${user.gpa.toFixed(2)} / 10`
+                  ? `GPA ${user.gpa.toFixed(2)}`
                   : "Chưa có GPA"}
               </span>
             </div>
-
-            <div className="context-group">
-              <span className="context-label">
-                Kỹ năng kỹ thuật tự khai ({userSkills.length}):
-              </span>
-              {userSkills.length > 0 ? (
-                <div className="context-tags">
-                  {userSkills.map((sk) => (
-                    <span key={sk} className="context-skill-tag">
-                      {sk}
-                    </span>
-                  ))}
-                </div>
-              ) : (
-                <small className="muted">Chưa cập nhật kỹ năng trong hồ sơ</small>
-              )}
-            </div>
-
-            <div className="context-group">
-              <span className="context-label">
-                Đề tài quan tâm ({userInterests.length}):
-              </span>
-              {userInterests.length > 0 ? (
-                <div className="context-tags">
-                  {userInterests.map((it) => (
-                    <span key={it} className="context-topic-tag">
-                      {it}
-                    </span>
-                  ))}
-                </div>
-              ) : (
-                <small className="muted">Chưa cập nhật chủ đề quan tâm</small>
-              )}
-            </div>
+            <p className="context-counts-line">
+              {userSkills.length} kỹ năng · {userInterests.length} chủ đề quan tâm
+            </p>
           </div>
 
-          <div className="panel assistant-side-card">
-            <div className="side-card-title">
-              <span className="side-icon-box">
-                <Compass size={16} />
-              </span>
-              <div>
-                <h3>Câu hỏi gợi ý từ dữ liệu</h3>
-                <small>
-                  Tự động tổng hợp từ {labs.length} phòng lab tại UIT & hồ sơ của
-                  bạn
-                </small>
-              </div>
+          <div className="assistant-rail-section">
+            <div className="assistant-rail-head">
+              <h2>Phạm vi truy xuất</h2>
+              <ShieldCheck size={14} aria-hidden="true" />
             </div>
+            <p className="policy-note-quiet">
+              {lecturer
+                ? "Mặc định dùng tìm kiếm từ khóa local trên dữ liệu lab, công bố và CV đính kèm đơn chưa rút thuộc lab bạn quản lý; không đọc bảng điểm."
+                : "Mặc định dùng tìm kiếm từ khóa local trên dữ liệu lab và công bố UIT; không tự gửi tên, email hay CV ra ngoài."}
+            </p>
+            <Link to="/profile" className="text-link">
+              Quản lý quyền dùng AI
+            </Link>
+          </div>
 
-            {dynamicPrompts.length > 0 ? (
+          {messages.length > 0 && dynamicPrompts.length > 0 && (
+            <div className="assistant-rail-section">
+              <div className="assistant-rail-head">
+                <h2>Câu hỏi gợi ý</h2>
+              </div>
               <div className="popular-questions-list">
                 {dynamicPrompts.map((item) => (
                   <button
@@ -611,63 +600,13 @@ export function Assistant() {
                     disabled={busy}
                     onClick={() => void send(item.q)}
                   >
-                    {item.type === "lab" ? (
-                      <FlaskConical size={16} className="popular-q-icon" />
-                    ) : item.type === "skill" ? (
-                      <GraduationCap size={16} className="popular-q-icon" />
-                    ) : (
-                      <HelpCircle size={16} className="popular-q-icon" />
-                    )}
-                    <div className="popular-q-copy">
-                      <strong>{item.q}</strong>
-                      <small>{item.meta}</small>
-                    </div>
+                    <strong>{item.q}</strong>
+                    <small>{item.meta}</small>
                   </button>
                 ))}
               </div>
-            ) : (
-              <p className="muted small-text">
-                Đang tải dữ liệu phòng lab UIT và hồ sơ từ máy chủ để tạo câu
-                hỏi gợi ý…
-              </p>
-            )}
-          </div>
-
-          <div className="panel assistant-side-card">
-            <div className="side-card-title">
-              <span className="side-icon-box">
-                <ShieldCheck size={16} />
-              </span>
-              <div>
-                <h3>Chính sách minh bạch & Bản quyền</h3>
-              </div>
             </div>
-
-            <p className="policy-desc">
-              Danh bạ nhóm nghiên cứu tham khảo dữ liệu công khai của UIT. Trạng thái
-              nhận hồ sơ, chỉ tiêu, GPA và kỹ năng gợi ý là dữ liệu demo; hãy xác nhận
-              trực tiếp với nhóm trước khi nộp hồ sơ.
-            </p>
-
-            <div className="policy-checks">
-              <div>
-                <CheckCircle2 size={15} />
-                <span>
-                  Chỉ dùng câu trả lời có nguồn dữ liệu truy xuất để đối chiếu
-                </span>
-              </div>
-              <div>
-                <CheckCircle2 size={15} />
-                <span>
-                  Bảo mật 100% tài liệu và thông tin sinh viên tải lên
-                </span>
-              </div>
-            </div>
-
-            <div className="policy-foot">
-              <Link to="/profile">Quản lý quyền dùng AI</Link>
-            </div>
-          </div>
+          )}
         </aside>
       </div>
     </div>

@@ -1,5 +1,5 @@
-import { useState } from "react";
-import { Link } from "react-router-dom";
+import { useEffect, useState } from "react";
+import { Link, useSearchParams } from "react-router-dom";
 import {
   ArrowUpRight,
   ArrowRight,
@@ -10,21 +10,12 @@ import {
   MessageSquareText,
   Layers3,
   Search,
-  History,
   PlusCircle,
   Kanban,
   ListFilter,
-  Download,
   AlertCircle,
-  Video,
-  Gift,
   Calendar,
-  Eye,
-  UploadCloud,
-  Lightbulb,
-  CheckCircle2,
-  MoreHorizontal,
-  Sparkles,
+  GripVertical,
 } from "lucide-react";
 import { useApp } from "../App";
 import { api, json, errorMessage } from "../api";
@@ -60,50 +51,10 @@ const transitions: Record<ApplicationStatus, ApplicationStatus[]> = {
   withdrawn: [],
 };
 
-const summaryMeta: Record<
-  ApplicationStatus,
-  {
-    title: string;
-    sub: string;
-    tone: string;
-  }
-> = {
-  submitted: {
-    title: "Hồ sơ đã nộp",
-    sub: "Đã gửi CV & Thư giới thiệu",
-    tone: "slate",
-  },
-  reviewing: {
-    title: "Đang duyệt CV",
-    sub: "Giảng viên đang xem xét hồ sơ",
-    tone: "amber",
-  },
-  interview: {
-    title: "Đang phỏng vấn",
-    sub: "Hẹn trao đổi chuyên môn trực tiếp",
-    tone: "indigo",
-  },
-  accepted: {
-    title: "Đã chấp nhận",
-    sub: "Hồ sơ của bạn đã được chấp nhận trên LabLink",
-    tone: "emerald",
-  },
-  rejected: {
-    title: "Chưa phù hợp",
-    sub: "Hồ sơ đã khép lại",
-    tone: "slate",
-  },
-  withdrawn: {
-    title: "Đã rút",
-    sub: "Bạn đã chủ động rút hồ sơ",
-    tone: "slate",
-  },
-};
-
 const columnTitles: Record<ApplicationStatus, string> = {
-  submitted: "Nộp hồ sơ",
+  submitted: "Đã nộp",
   reviewing: "Đang duyệt CV",
-  interview: "Phỏng vấn chuyên môn",
+  interview: "Phỏng vấn",
   accepted: "Đã chấp nhận",
   rejected: "Chưa phù hợp",
   withdrawn: "Đã rút",
@@ -111,16 +62,29 @@ const columnTitles: Record<ApplicationStatus, string> = {
 
 export function Applications() {
   const { user, applications, labs, refresh, notify, loading, dataError } = useApp();
+  const [params, setParams] = useSearchParams();
   const lecturer = user.role === "lecturer";
-  const [selected, setSelected] = useState<number | null>(null),
-    [labFilter, setLabFilter] = useState("all"),
-    [tab, setTab] = useState("all"),
-    [viewMode, setViewMode] = useState<"kanban" | "list">("kanban"),
-    [searchQuery, setSearchQuery] = useState(""),
-    [busy, setBusy] = useState(false),
-    [note, setNote] = useState(""),
-    [error, setError] = useState(""),
-    [dragOver, setDragOver] = useState("");
+  const [selected, setSelected] = useState<number | null>(null);
+  const [labFilter, setLabFilter] = useState("all");
+  const [tab, setTab] = useState("all");
+  const [stageFilter, setStageFilter] = useState<ApplicationStatus | "all">("all");
+  const [viewMode, setViewMode] = useState<"kanban" | "list">("kanban");
+  const [searchQuery, setSearchQuery] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [note, setNote] = useState("");
+  const [error, setError] = useState("");
+  const [dragOver, setDragOver] = useState("");
+
+  const appParam = params.get("app");
+  useEffect(() => {
+    if (!appParam) return;
+    const id = Number(appParam);
+    if (Number.isInteger(id) && applications.some((a) => a.id === id)) {
+      setSelected(id);
+      setNote("");
+      setError("");
+    }
+  }, [appParam, applications]);
 
   const detail = applications.find((a) => a.id === selected);
 
@@ -139,13 +103,14 @@ export function Applications() {
     ["accepted", "rejected", "withdrawn"].includes(a.status),
   ).length;
 
-  const visible = scoped.filter((a) =>
-    tab === "all"
+  const visible = scoped.filter((a) => {
+    if (stageFilter !== "all") return a.status === stageFilter;
+    return tab === "all"
       ? true
       : tab === "active"
         ? !["rejected", "withdrawn", "accepted"].includes(a.status)
-        : ["accepted", "rejected", "withdrawn"].includes(a.status),
-  );
+        : ["accepted", "rejected", "withdrawn"].includes(a.status);
+  });
 
   const changeStatus = async (
     application: Application,
@@ -175,117 +140,76 @@ export function Applications() {
     setError("");
   };
 
+  const closeDetail = () => {
+    setSelected(null);
+    if (params.has("app")) {
+      const next = new URLSearchParams(params);
+      next.delete("app");
+      setParams(next, { replace: true });
+    }
+  };
+
   const userDocs = user.documents || [];
-  const hasCv = userDocs.some((d) => d.kind === "cv");
-  const hasTranscript = userDocs.some((d) => d.kind === "transcript");
-
-  const personalItems = [
-    user.gpa != null,
-    Boolean(user.bio?.trim()),
-    Boolean(user.website?.trim()),
-    hasCv || hasTranscript,
-  ];
-  const personalPercent = Math.round(
-    (personalItems.filter(Boolean).length / personalItems.length) * 100,
-  );
-
-  const proposalItems = [
-    Boolean(user.skills && user.skills.length > 0),
-    Boolean(user.interests && user.interests.length > 0),
-    applications.length > 0,
-  ];
-  const proposalPercent = Math.round(
-    (proposalItems.filter(Boolean).length / proposalItems.length) * 100,
-  );
-
-  const hasInterviewOrAccepted = applications.some((a) =>
-    ["interview", "accepted"].includes(a.status),
-  );
-  const presentationItems = [
-    hasCv,
-    applications.length > 0,
-    hasInterviewOrAccepted,
-  ];
-  const presentationPercent = Math.round(
-    (presentationItems.filter(Boolean).length / presentationItems.length) * 100,
-  );
-
-  const overallReadiness = Math.round(
-    (personalPercent + proposalPercent + presentationPercent) / 3,
-  );
 
   if (loading && !applications.length) {
-    return <div className="page" role="status" aria-label="Đang tải dữ liệu"><CandidateCardSkeleton /><CandidateCardSkeleton /><span>Đang tải dữ liệu…</span></div>;
+    return (
+      <div className="page" role="status" aria-label="Đang tải dữ liệu">
+        <CandidateCardSkeleton />
+        <CandidateCardSkeleton />
+        <span>Đang tải dữ liệu…</span>
+      </div>
+    );
   }
 
   return (
     <div className="page applications-page">
-      {dataError && <RetryBanner error={dataError} onRetry={() => { void refresh().catch(() => {}); }} />}
+      {dataError && (
+        <RetryBanner
+          error={dataError}
+          onRetry={() => {
+            void refresh().catch(() => {});
+          }}
+        />
+      )}
+
       <div className="page-heading">
         <div>
-          <div className="eyebrow">MỖI KẾT NỐI, MỘT HÀNH TRÌNH • UIT</div>
-          <h1>
-            {lecturer ? "Bảng tuyển chọn" : "Hồ sơ ứng tuyển"}
-            <span className="heading-dot">.</span>
-          </h1>
+          <h1>{lecturer ? "Bảng tuyển chọn" : "Hồ sơ ứng tuyển"}</h1>
           <p>
             {lecturer
-              ? "Xem hồ sơ sinh viên UIT, ghi chú và cùng ứng viên tiến đến bước tiếp theo."
-              : "Theo dõi tiến trình xét duyệt từ các phòng lab tại UIT và chuẩn bị tốt nhất cho từng buổi trao đổi."}
+              ? "Xem hồ sơ sinh viên UIT, ghi chú và chuyển bước xét duyệt."
+              : "Theo dõi tiến trình xét duyệt hồ sơ tại các phòng lab UIT."}
           </p>
         </div>
         <div className="heading-actions-group">
-          <button
-            type="button"
-            className="button secondary"
-            onClick={() => setViewMode(viewMode === "kanban" ? "list" : "kanban")}
-          >
-            <History size={16} />
-            {viewMode === "kanban" ? "Xem dạng danh sách" : "Xem bảng Kanban"}
-          </button>
           <Link
             to={lecturer ? "/assistant" : "/explore"}
             className="button primary"
           >
-            <PlusCircle size={16} />
+            <PlusCircle size={15} aria-hidden="true" />
             {lecturer ? "Tìm ứng viên với AI" : "Ứng tuyển lab mới"}
           </Link>
         </div>
       </div>
 
-      <div className="app-summary-boxes">
+      <div className="app-pipeline-bar panel" role="group" aria-label="Lọc nhanh theo trạng thái hồ sơ">
         {columns.map((c) => {
           const count = scoped.filter((a) => a.status === c).length;
-          const meta = summaryMeta[c];
-          const ratio =
-            scoped.length === 0
-              ? 0
-              : Math.round((count / scoped.length) * 100);
+          const isSelected = stageFilter === c;
           return (
-            <div
+            <button
+              type="button"
               key={c}
-              className={`app-stat-box tone-${meta.tone} ${c === "accepted" && count > 0 ? "box-accepted-highlight" : ""}`}
+              aria-pressed={isSelected}
+              className={`app-pipeline-item stage-${c} ${c === "accepted" && count > 0 ? "is-accepted" : ""} ${isSelected ? "is-selected" : ""}`}
+              onClick={() => setStageFilter((prev) => (prev === c ? "all" : c))}
             >
-              <div className="app-stat-top">
-                <span className={`app-stat-icon tone-${meta.tone}`}>
-                  {c === "submitted" && <Layers3 size={17} />}
-                  {c === "reviewing" && <Search size={17} />}
-                  {c === "interview" && <Video size={17} />}
-                  {c === "accepted" && <CheckCircle2 size={17} />}
-                </span>
-                <strong className="app-stat-number">
-                  {String(count).padStart(2, "0")}
-                </strong>
-              </div>
-              <h3>{meta.title}</h3>
-              <p>{meta.sub}</p>
-              <div className="app-stat-progress">
-                <div className="app-stat-bar">
-                  <span style={{ width: `${ratio}%` }} />
-                </div>
-                <small>{ratio}%</small>
-              </div>
-            </div>
+              <span className="app-pipeline-label">
+                <span className={`column-dot dot-${c}`} aria-hidden="true" />
+                {columnTitles[c]}
+              </span>
+              <strong className="app-pipeline-count">{count}</strong>
+            </button>
           );
         })}
       </div>
@@ -298,7 +222,7 @@ export function Applications() {
               className={viewMode === "kanban" ? "active" : ""}
               onClick={() => setViewMode("kanban")}
             >
-              <Kanban size={15} />
+              <Kanban size={15} aria-hidden="true" />
               Bảng Kanban
             </button>
             <button
@@ -306,7 +230,7 @@ export function Applications() {
               className={viewMode === "list" ? "active" : ""}
               onClick={() => setViewMode("list")}
             >
-              <ListFilter size={15} />
+              <ListFilter size={15} aria-hidden="true" />
               Danh sách chi tiết
             </button>
           </div>
@@ -332,12 +256,12 @@ export function Applications() {
             </select>
 
             <div className="app-search-box">
-              <Search size={15} />
+              <Search size={15} aria-hidden="true" />
               <input
                 type="text"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Tìm lab, đề tài, giảng viên..."
+                placeholder="Tìm lab, ứng viên, kỹ năng…"
                 aria-label="Tìm kiếm hồ sơ"
               />
             </div>
@@ -353,8 +277,11 @@ export function Applications() {
             <button
               type="button"
               key={t.id}
-              className={`filter-pill ${tab === t.id ? "active" : ""}`}
-              onClick={() => setTab(t.id)}
+              className={`filter-pill ${stageFilter === "all" && tab === t.id ? "active" : ""}`}
+              onClick={() => {
+                setTab(t.id);
+                setStageFilter("all");
+              }}
             >
               {t.label}
             </button>
@@ -395,139 +322,121 @@ export function Applications() {
               >
                 <div className="kanban-col-header">
                   <div className="kanban-col-title">
-                    <span className={`column-dot dot-${col}`} />
+                    <span className={`column-dot dot-${col}`} aria-hidden="true" />
                     <h2>{columnTitles[col]}</h2>
-                    <span className="column-count">{colItems.length}</span>
                   </div>
-                  <MoreHorizontal size={16} className="muted" />
+                  <span className="column-count">{colItems.length}</span>
                 </div>
 
                 <div className="kanban-cards">
                   {colItems.map((a) => {
                     const labObj = labs.find((l) => l.id === a.lab_id);
-                    const supervisorName = lecturer
-                      ? a.student_name
+                    const primaryTitle = lecturer ? a.student_name : a.lab_name;
+                    const subtitleText = lecturer
+                      ? a.lab_name
                       : labObj?.lecturer_name || "Giảng viên UIT";
                     const attachedDoc = a.documents?.[0];
+                    const latestNote = a.history?.[a.history.length - 1]?.note;
+                    const canDrag =
+                      lecturer && !busy && transitions[a.status].length > 0;
 
                     return (
                       <article
-                        className="app-kanban-box"
+                        className={`app-kanban-box ${canDrag ? "is-draggable" : ""}`}
                         key={a.id}
-                        draggable={
-                          lecturer && !busy && transitions[a.status].length > 0
-                        }
+                        draggable={canDrag}
                         onDragStart={(e) =>
                           e.dataTransfer.setData("text/plain", String(a.id))
                         }
                       >
                         <div className="app-box-header">
                           <div className="app-box-person">
-                            <span
-                              className={`avatar tone-${a.id % 4}`}
-                              style={{ width: 34, height: 34, fontSize: 11 }}
-                            >
-                              {initials(supervisorName)}
+                            <span className="avatar xs" aria-hidden="true">
+                              {initials(lecturer ? a.student_name : subtitleText)}
                             </span>
-                            <div>
-                              <strong>{supervisorName}</strong>
-                              <small>{a.lab_name}</small>
+                            <div className="app-box-title-group">
+                              <button
+                                type="button"
+                                className="app-box-title-btn"
+                                onClick={() => openDetail(a)}
+                              >
+                                <h3>{primaryTitle}</h3>
+                              </button>
+                              <span className="app-box-subtitle">
+                                {subtitleText}
+                              </span>
                             </div>
                           </div>
-                          {col === "interview" ? (
-                            <span className="badge-upcoming">
-                              <Calendar size={11} /> Phỏng vấn
-                            </span>
-                          ) : col === "accepted" ? (
-                            <span className="badge-success-pill">
-                              <CheckCircle2 size={11} /> Đã nhận
-                            </span>
-                          ) : (
+                          <div className="app-box-header-right">
                             <span className="badge-date-pill">
                               {dateLabel(a.created_at)}
                             </span>
-                          )}
+                            {canDrag && (
+                              <GripVertical
+                                size={13}
+                                className="kanban-drag-grip"
+                                aria-hidden="true"
+                              />
+                            )}
+                          </div>
                         </div>
 
-                        <div className="app-box-topic">
-                          <span className="topic-eyebrow">
-                            {col === "accepted"
-                              ? "PHÒNG LAB TIẾP NHẬN"
-                              : "HỒ SƠ ĐĂNG KÝ"}
-                          </span>
-                          <button
-                            type="button"
-                            className="app-box-title-btn"
-                            onClick={() => openDetail(a)}
-                          >
-                            <h3>{a.lab_name}</h3>
-                          </button>
-                          <p className="app-box-excerpt">{a.cover_letter}</p>
-                        </div>
+                        <p className="app-box-excerpt">{a.cover_letter}</p>
 
                         {col === "submitted" && attachedDoc && (
                           <div className="app-file-pill">
-                            <FileText size={14} />
+                            <FileText size={13} aria-hidden="true" />
                             <span>{attachedDoc.filename}</span>
-                            <Download size={14} />
                           </div>
                         )}
 
-                        {col === "reviewing" && (
-                          <div className="app-callout-amber">
-                            <AlertCircle size={15} />
-                            <p>
-                              {a.history?.[a.history.length - 1]?.note ||
-                                "Giảng viên đang xem xét hồ sơ và đối chiếu tiêu chuẩn của phòng lab."}
-                            </p>
+                        {col === "reviewing" && latestNote && (
+                          <div className="app-callout tone-amber">
+                            <AlertCircle size={13} aria-hidden="true" />
+                            <p>{latestNote}</p>
                           </div>
                         )}
 
                         {col === "interview" && (
-                          <div className="app-callout-note">
-                            <MessageSquareText size={14} />
+                          <div className="app-callout tone-accent">
+                            <MessageSquareText size={13} aria-hidden="true" />
                             <p>
-                              <strong>Ghi chú phỏng vấn:</strong>{" "}
-                              {a.history?.[a.history.length - 1]?.note ||
-                                "Hãy chuẩn bị giới thiệu ngắn về định hướng nghiên cứu và các đồ án môn học của bạn tại UIT."}
+                              {latestNote ||
+                                "Chuẩn bị trao đổi về định hướng và đồ án liên quan."}
                             </p>
                           </div>
                         )}
 
                         {col === "accepted" && (
-                          <div className="app-callout-emerald">
-                            <div className="emerald-head">
-                              <Gift size={14} />
-                              <strong>Thông tin tiếp nhận:</strong>
-                            </div>
-                            <p style={{ fontSize: 12, color: "#065f46" }}>
-                              {a.history?.[a.history.length - 1]?.note ||
-                                `Chúc mừng bạn đã được tiếp nhận vào ${a.lab_name} (${labObj?.location || "UIT"}).`}
+                          <div className="app-callout tone-success">
+                            <Calendar size={13} aria-hidden="true" />
+                            <p>
+                              {latestNote ||
+                                `Đã tiếp nhận vào ${a.lab_name}.`}
                             </p>
                           </div>
                         )}
 
-                        {col !== "accepted" && (
-                          <div className="tags-topic" style={{ marginTop: 6 }}>
-                            <Tags
-                              values={
-                                a.student_skills?.length
-                                  ? a.student_skills
-                                  : labObj?.skills || []
-                              }
-                              limit={3}
-                            />
-                          </div>
+                        {(a.student_skills?.length > 0 ||
+                          (labObj?.skills?.length ?? 0) > 0) && (
+                          <Tags
+                            values={
+                              a.student_skills?.length
+                                ? a.student_skills
+                                : labObj?.skills || []
+                            }
+                            limit={3}
+                          />
                         )}
 
                         {col === "submitted" && (
                           <div className="app-box-footer">
-                            <span className="gpa-mini-label">
-                              GPA:{" "}
+                            <span className="app-box-meta">
+                              GPA{" "}
                               <strong>
                                 {a.student_gpa != null
-                                  ? `${a.student_gpa.toFixed(2)} / 10`
-                                  : "Chưa cập nhật"}
+                                  ? a.student_gpa.toFixed(2)
+                                  : "—"}
                               </strong>
                             </span>
                             <div className="app-box-actions-inline">
@@ -556,8 +465,8 @@ export function Applications() {
 
                         {col === "reviewing" && (
                           <div className="app-box-footer">
-                            <span className="expected-date-text">
-                              <Clock3 size={12} /> Cập nhật:{" "}
+                            <span className="app-box-meta">
+                              <Clock3 size={12} aria-hidden="true" />
                               {dateLabel(a.updated_at)}
                             </span>
                             <button
@@ -574,10 +483,9 @@ export function Applications() {
                           <div className="app-box-stack-actions">
                             <button
                               type="button"
-                              className="button indigo-solid full small"
+                              className="button secondary full small"
                               onClick={() => openDetail(a)}
                             >
-                              <Video size={15} />
                               Xem thông tin phỏng vấn
                             </button>
                           </div>
@@ -585,10 +493,10 @@ export function Applications() {
 
                         {col === "accepted" && (
                           <div className="app-box-stack-actions">
-                            <div className="accepted-date-row">
-                              <Calendar size={13} />
+                            <div className="app-box-meta">
+                              <Calendar size={12} aria-hidden="true" />
                               <span>
-                                Ngày duyệt:{" "}
+                                Duyệt ngày{" "}
                                 <strong>{dateLabel(a.updated_at)}</strong>
                               </span>
                             </div>
@@ -597,8 +505,22 @@ export function Applications() {
                               className="button primary full small"
                               onClick={() => openDetail(a)}
                             >
-                              <FileText size={15} />
                               Xem chi tiết kết quả
+                            </button>
+                          </div>
+                        )}
+
+                        {(col === "rejected" || col === "withdrawn") && (
+                          <div className="app-box-footer">
+                            <span className="app-box-meta">
+                              {dateLabel(a.updated_at)}
+                            </span>
+                            <button
+                              type="button"
+                              className="button secondary small"
+                              onClick={() => openDetail(a)}
+                            >
+                              Chi tiết
                             </button>
                           </div>
                         )}
@@ -606,16 +528,10 @@ export function Applications() {
                     );
                   })}
 
-                  {col === "submitted" && !lecturer && (
-                    <Link to="/explore" className="kanban-add-card-btn">
-                      + Nộp thêm hồ sơ mới
-                    </Link>
-                  )}
-
                   {!colItems.length && (
                     <div className="kanban-empty">
-                      <Layers3 size={22} />
-                      <p>Chưa có hồ sơ ở bước này</p>
+                      <Layers3 size={18} aria-hidden="true" />
+                      <p>Chưa có hồ sơ</p>
                     </div>
                   )}
                 </div>
@@ -627,8 +543,8 @@ export function Applications() {
         <div className="application-list">
           {visible.map((a) => (
             <article className="application-card" key={a.id}>
-              <div className="application-icon">
-                <FileText size={22} />
+              <div className="application-icon" aria-hidden="true">
+                <FileText size={20} />
               </div>
               <div className="application-copy">
                 <div>
@@ -637,17 +553,18 @@ export function Applications() {
                 </div>
                 <p>{a.cover_letter}</p>
                 <span>
-                  <Clock3 size={13} />
+                  <Clock3 size={13} aria-hidden="true" />
                   Nộp ngày {dateLabel(a.created_at)} · Cập nhật{" "}
                   {dateLabel(a.updated_at)}
                 </span>
               </div>
               <button
+                type="button"
                 className="button secondary small"
                 onClick={() => openDetail(a)}
               >
                 Xem hồ sơ
-                <ArrowUpRight size={15} />
+                <ArrowUpRight size={15} aria-hidden="true" />
               </button>
             </article>
           ))}
@@ -664,7 +581,7 @@ export function Applications() {
             !lecturer ? (
               <Link to="/explore" className="button secondary">
                 Khám phá phòng lab
-                <ArrowRight size={16} />
+                <ArrowRight size={16} aria-hidden="true" />
               </Link>
             ) : undefined
           }
@@ -672,158 +589,36 @@ export function Applications() {
       )}
 
       {!lecturer && (
-        <div className="app-bottom-grid">
-          <section className="panel app-readiness-panel">
-            <div className="section-title">
-              <div>
-                <div className="eyebrow">HÀNH TRÌNH HỌC THUẬT TẠI UIT</div>
-                <h2>Tiến độ hoàn thiện hồ sơ sinh viên</h2>
-              </div>
-              <span className="match-pill">
-                Đạt {overallReadiness}% mức sẵn sàng
-              </span>
-            </div>
-
-            <div className="readiness-subboxes">
-              <div className="readiness-box">
-                <span className="stat-icon green">
-                  <CheckCircle2 size={17} />
-                </span>
-                <h3>Hồ sơ cá nhân</h3>
-                <p>
-                  {personalPercent === 100
-                    ? "Bảng điểm GPA, CV học thuật, liên kết cá nhân đã hoàn thiện."
-                    : "Bổ sung GPA, giới thiệu bản thân, liên kết GitHub và tải lên CV/Bảng điểm."}
-                </p>
-                <strong
-                  className={
-                    personalPercent === 100
-                      ? "status-text-green"
-                      : "status-text-amber"
-                  }
-                >
-                  {personalPercent === 100
-                    ? "Hoàn tất 100%"
-                    : `Đã hoàn thiện ${personalPercent}%`}
-                </strong>
-              </div>
-
-              <div className="readiness-box">
-                <span className="stat-icon orange">
-                  <FileText size={17} />
-                </span>
-                <h3>Đề xuất nghiên cứu</h3>
-                <p>
-                  {applications.length > 0
-                    ? `Đã gửi ${applications.length} thư giới thiệu và định hướng nghiên cứu tới phòng lab.`
-                    : `Đã cập nhật ${user.skills?.length || 0} kỹ năng & ${user.interests?.length || 0} chủ đề. Chưa gửi đơn ứng tuyển nào.`}
-                </p>
-                <strong
-                  className={
-                    proposalPercent === 100
-                      ? "status-text-green"
-                      : "status-text-amber"
-                  }
-                >
-                  {proposalPercent === 100
-                    ? "Hoàn tất 100%"
-                    : `Đạt ${proposalPercent}%`}
-                </strong>
-              </div>
-
-              <div className="readiness-box">
-                <span className="stat-icon blue">
-                  <Sparkles size={17} />
-                </span>
-                <h3>Kỹ năng trình bày</h3>
-                <p>
-                  {hasInterviewOrAccepted
-                    ? "Bạn đang trong giai đoạn phỏng vấn hoặc đã được nhận vào phòng lab."
-                    : "Sẵn sàng khi bạn có CV đính kèm và được giảng viên mời phỏng vấn chuyên môn."}
-                </p>
-                <strong className="status-text-indigo">
-                  {presentationPercent === 100
-                    ? "Hoàn tất 100%"
-                    : `Chuẩn bị (${presentationPercent}%)`}
-                </strong>
-              </div>
-            </div>
-
-            <div className="interview-tip-banner">
-              <span className="tip-icon-circle">
-                <Lightbulb size={18} />
-              </span>
-              <div className="tip-copy">
-                <strong>Gợi ý chuẩn bị phỏng vấn</strong>
-                <p>
-                  Nêu rõ các thử thách gặp phải trong đồ án môn học tại UIT và
-                  cách bạn đã vượt qua bằng dữ liệu thực nghiệm.
-                </p>
-              </div>
-              <Link to="/assistant" className="button secondary small">
-                Hỏi Trợ lý AI
-              </Link>
-            </div>
-          </section>
-
-          <aside className="panel app-portfolio-panel">
-            <div className="eyebrow">TỆP ĐÍNH KÈM</div>
-            <h2>Hồ sơ năng lực (Portfolio)</h2>
-            <p className="portfolio-sub">
-              Các tệp hiện tại sẽ được đính kèm khi nộp đơn mới. Tải tệp mới không thay đổi đơn đã nộp.
-            </p>
-
+        <section className="panel app-docs-bar" aria-label="Tài liệu đính kèm">
+          <div className="app-docs-info">
+            <h2>Tài liệu đính kèm</h2>
+            <p>Đính kèm tự động khi bạn nộp hồ sơ mới.</p>
+          </div>
+          <div className="app-docs-chips">
             {userDocs.length > 0 ? (
-              <div className="portfolio-file-list">
-                {userDocs.map((doc) => (
-                  <div className="portfolio-file-box" key={doc.id}>
-                    <span
-                      className={`stat-icon ${doc.kind === "cv" ? "green" : "blue"}`}
-                    >
-                      <FileText size={16} />
-                    </span>
-                    <div className="portfolio-file-info">
-                      <strong>{doc.filename}</strong>
-                      <small>
-                        {doc.kind === "cv" ? "CV cá nhân" : "Bảng điểm"} •{" "}
-                        {doc.created_at
-                          ? `Cập nhật ${dateLabel(doc.created_at)}`
-                          : "PDF đã lưu"}
-                      </small>
-                    </div>
-                    <a
-                      href={`/api/documents/${doc.id}/download`}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="icon-button"
-                      title="Xem tài liệu"
-                    >
-                      <Eye size={16} />
-                    </a>
-                  </div>
-                ))}
-              </div>
+              userDocs.map((doc) => (
+                <a
+                  key={doc.id}
+                  href={`/api/documents/${doc.id}/download`}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="app-doc-link"
+                >
+                  <FileText size={14} aria-hidden="true" />
+                  <span>{doc.filename}</span>
+                  <ArrowUpRight size={13} aria-hidden="true" />
+                </a>
+              ))
             ) : (
-              <div
-                className="kanban-empty"
-                style={{ marginBottom: 16, padding: "24px 12px" }}
-              >
-                <FileText size={22} />
-                <p>
-                  Bạn chưa tải lên CV hoặc Bảng điểm nào. Hãy cập nhật tại trang
-                  Hồ sơ của tôi.
-                </p>
-              </div>
+              <span className="muted small-text">
+                Chưa có CV hoặc bảng điểm nào.
+              </span>
             )}
-
-            <Link to="/profile" className="button secondary full">
-              <UploadCloud size={16} />
-              {userDocs.length > 0
-                ? "Quản lý / Tải lên phiên bản mới"
-                : "Tải lên CV & Bảng điểm"}
-            </Link>
-          </aside>
-        </div>
+          </div>
+          <Link to="/profile" className="button secondary small">
+            {userDocs.length > 0 ? "Cập nhật tài liệu" : "Tải lên CV / Bảng điểm"}
+          </Link>
+        </section>
       )}
 
       {detail && (
@@ -831,7 +626,7 @@ export function Applications() {
           title={lecturer ? detail.student_name : detail.lab_name}
           subtitle={`Hồ sơ #${detail.id} · Nộp ngày ${dateLabel(detail.created_at)}`}
           wide
-          onClose={() => setSelected(null)}
+          onClose={closeDetail}
         >
           <div className="application-detail-top">
             <Status status={detail.status} />
@@ -844,17 +639,17 @@ export function Applications() {
           </div>
           <div className="detail-sections">
             <section>
-              <h3>Ứng viên & phòng lab</h3>
+              <h3>Ứng viên &amp; phòng lab</h3>
               <p>
                 <strong>{detail.student_name}</strong> → {detail.lab_name}
               </p>
               <a className="text-link" href={`mailto:${detail.student_email}`}>
-                <Mail size={15} />
+                <Mail size={14} aria-hidden="true" />
                 {detail.student_email}
               </a>
             </section>
             <section>
-              <h3>Kỹ năng & định hướng</h3>
+              <h3>Kỹ năng &amp; định hướng</h3>
               <Tags
                 values={[...detail.student_skills, ...detail.student_interests]}
               />
@@ -865,7 +660,7 @@ export function Applications() {
             </section>
             <section>
               <h3>
-                <FileText size={18} />
+                <FileText size={15} aria-hidden="true" />
                 Tài liệu đính kèm
               </h3>
               {detail.documents?.length ? (
@@ -877,10 +672,10 @@ export function Applications() {
                       target="_blank"
                       rel="noreferrer"
                     >
-                      <FileText size={17} />
+                      <FileText size={16} aria-hidden="true" />
                       {d.filename}
                       <span>{d.kind === "cv" ? "CV" : "Bảng điểm"}</span>
-                      <ArrowUpRight size={15} />
+                      <ArrowUpRight size={14} aria-hidden="true" />
                     </a>
                   ))}
                 </div>
@@ -892,13 +687,13 @@ export function Applications() {
             </section>
             <section>
               <h3>
-                <MessageSquareText size={18} />
+                <MessageSquareText size={15} aria-hidden="true" />
                 Lịch sử xử lý
               </h3>
               <div className="timeline">
                 {detail.history?.map((h, i) => (
                   <div key={i}>
-                    <span className="timeline-dot" />
+                    <span className="timeline-dot" aria-hidden="true" />
                     <div>
                       <strong>
                         {statusLabel[
@@ -930,18 +725,19 @@ export function Applications() {
                 <div className="form-actions">
                   {transitions[detail.status].map((s) => (
                     <button
+                      type="button"
                       key={s}
                       disabled={busy}
                       className={`button ${s === "rejected" ? "danger-outline" : "primary"}`}
                       onClick={() => void changeStatus(detail, s)}
                     >
                       {busy ? (
-                        <LoaderCircle size={16} className="spin" />
+                        <LoaderCircle size={16} className="spin" aria-hidden="true" />
                       ) : null}
                       {s === "rejected"
                         ? "Chưa phù hợp"
                         : `Chuyển: ${statusLabel[s]}`}
-                      {s !== "rejected" && <ArrowRight size={16} />}
+                      {s !== "rejected" && <ArrowRight size={15} aria-hidden="true" />}
                     </button>
                   ))}
                 </div>
@@ -954,6 +750,7 @@ export function Applications() {
                   khi lab còn tuyển.
                 </Notice>
                 <button
+                  type="button"
                   className="button danger-outline"
                   disabled={busy}
                   onClick={() => void changeStatus(detail, "withdrawn")}
