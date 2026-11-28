@@ -64,7 +64,7 @@ import importlib.util
 from pathlib import Path
 from fastapi.testclient import TestClient
 
-entrypoint = Path("api/index.py").resolve()
+entrypoint = Path("apps/api/vercel_index.py").resolve()
 spec = importlib.util.spec_from_file_location("vercel_api_index", str(entrypoint))
 module = importlib.util.module_from_spec(spec)
 assert spec.loader is not None
@@ -89,10 +89,23 @@ with TestClient(module.app, headers={"X-Requested-With": "LabLink"}) as client:
     set_cookie = login_ok.headers.get("set-cookie", "")
     assert "Secure" in set_cookie or "secure" in set_cookie.lower()
 
+    alias_origin = client.post(
+        "/api/auth/login",
+        json={"email": "student@lablink.demo", "password": "Demo@2026!"},
+        headers={
+            "Origin": "https://lablink-custom-alias.vercel.app",
+            "Host": "lablink-custom-alias.vercel.app",
+        },
+    )
+    assert alias_origin.status_code == 200, alias_origin.text
+
     evil_origin = client.post(
         "/api/auth/login",
         json={"email": "student@lablink.demo", "password": "Demo@2026!"},
-        headers={"Origin": "https://evil.example"},
+        headers={
+            "Origin": "https://evil.example",
+            "Host": "lablink-demo.vercel.app",
+        },
     )
     assert evil_origin.status_code == 403
 
@@ -125,6 +138,58 @@ with TestClient(module.app, headers={"X-Requested-With": "LabLink"}) as client:
         }
     )
     env.pop("FRONTEND_ORIGINS", None)
+    subprocess.run(
+        [sys.executable, "-c", script],
+        cwd=str(repo_root),
+        env=env,
+        check=True,
+    )
+
+
+def test_vercel_entrypoint_imports_without_vercel_urls(tmp_path):
+    repo_root = Path(__file__).resolve().parents[3]
+    db_file = (tmp_path / "vercel-buildtime.db").as_posix()
+    script = """
+import importlib.util
+from pathlib import Path
+from fastapi.testclient import TestClient
+
+entrypoint = Path("apps/api/vercel_index.py").resolve()
+spec = importlib.util.spec_from_file_location("vercel_api_index_build", str(entrypoint))
+module = importlib.util.module_from_spec(spec)
+assert spec.loader is not None
+spec.loader.exec_module(module)
+
+with TestClient(module.app, headers={"X-Requested-With": "LabLink"}) as client:
+    same_host = client.post(
+        "/api/auth/login",
+        json={"email": "student@lablink.demo", "password": "Demo@2026!"},
+        headers={
+            "Origin": "https://preview-123.vercel.app",
+            "X-Forwarded-Host": "preview-123.vercel.app",
+        },
+    )
+    assert same_host.status_code == 200, same_host.text
+"""
+    env = os.environ.copy()
+    env.update(
+        {
+            "VERCEL": "1",
+            "DATABASE_URL": f"sqlite:///{db_file}",
+            "STORAGE_DIR": str(tmp_path / "uploads"),
+            "APP_ENV": "development",
+            "SEED_DEMO": "true",
+            "COOKIE_SECURE": "true",
+            "AI_MODE": "local",
+        }
+    )
+    for key in (
+        "FRONTEND_ORIGINS",
+        "VERCEL_PROJECT_PRODUCTION_URL",
+        "VERCEL_BRANCH_URL",
+        "VERCEL_URL",
+    ):
+        env.pop(key, None)
     subprocess.run(
         [sys.executable, "-c", script],
         cwd=str(repo_root),

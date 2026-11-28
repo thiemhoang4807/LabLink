@@ -33,7 +33,9 @@ class DemoWebFiles(StaticFiles):
             return await super().get_response("index.html", scope)
 
 
-def _validate_public_demo_settings(*, require_sqlite: bool) -> None:
+def _validate_public_demo_settings(
+    *, require_sqlite: bool, require_origins: bool = True
+) -> None:
     if (
         settings.app_env != "development"
         or not settings.seed_demo
@@ -45,7 +47,9 @@ def _validate_public_demo_settings(*, require_sqlite: bool) -> None:
         )
     if require_sqlite and not settings.database_url.startswith("sqlite:///"):
         raise RuntimeError("Hosted demo requires SQLite")
-    if not settings.frontend_origins or any(
+    if require_origins and not settings.frontend_origins:
+        raise RuntimeError("Hosted demo requires an HTTPS frontend origin")
+    if any(
         urlsplit(origin).scheme != "https" or not urlsplit(origin).hostname
         for origin in settings.frontend_origins
     ):
@@ -75,7 +79,7 @@ def apply_public_demo_restrictions(app: FastAPI) -> FastAPI:
 
 
 def create_hosted_demo() -> FastAPI:
-    _validate_public_demo_settings(require_sqlite=True)
+    _validate_public_demo_settings(require_sqlite=True, require_origins=True)
 
     web_dir = Path(os.environ.get("LABLINK_DEMO_WEB_DIR", "/app/web"))
     if not (web_dir / "index.html").is_file():
@@ -87,5 +91,5 @@ def create_hosted_demo() -> FastAPI:
 
 
 def create_vercel_demo() -> FastAPI:
-    _validate_public_demo_settings(require_sqlite=False)
+    _validate_public_demo_settings(require_sqlite=False, require_origins=False)
     return apply_public_demo_restrictions(create_app(public_demo=True))

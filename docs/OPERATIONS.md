@@ -41,7 +41,7 @@ Blueprint Render chỉ dành cho bản demo SEApp. Triển khai pilot cần cấ
 
 ## Demo SEApp trên Vercel + Neon Postgres
 
-Repository đã có sẵn [`vercel.json`](../vercel.json), [`api/index.py`](../api/index.py) và [`requirements.txt`](../requirements.txt) để deploy đồng thời frontend tĩnh React (trên CDN) và API FastAPI Serverless (`/api/*`) trên cùng domain `*.vercel.app` nhằm giữ nguyên cookie same-origin.
+Repository đã có sẵn [`vercel.json`](../vercel.json) (dùng mô hình Vercel Services kết nối `apps/web` + `apps/api`) và [`apps/api/vercel_index.py`](../apps/api/vercel_index.py) để deploy đồng thời frontend tĩnh React (trên CDN) và API FastAPI Serverless (`/api/*`) trên cùng domain `*.vercel.app` nhằm giữ nguyên cookie same-origin.
 
 1. Đăng nhập Vercel bằng GitHub và chọn **Add New… → Project → Import** repository LabLink (giữ nguyên cài đặt tự nhận diện từ `vercel.json`) rồi bấm **Deploy**.
 2. Để dữ liệu demo không bị reset sau mỗi lần cold start hoặc redeploy, vào tab **Storage → Connect Database → Neon Serverless Postgres** ngay trong project Vercel (tự động gắn `DATABASE_URL` / `POSTGRES_URL` có hỗ trợ `pgvector`), rồi **Redeploy** một lần.

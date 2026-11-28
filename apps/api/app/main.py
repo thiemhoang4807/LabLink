@@ -68,8 +68,21 @@ def create_app(*, public_demo: bool = False) -> FastAPI:
             if request.headers.get("X-Requested-With") != "LabLink":
                 return JSONResponse({"detail": "Thiếu tiêu đề bảo vệ yêu cầu X-Requested-With: LabLink"}, status_code=403)
             origin = request.headers.get("Origin")
-            if origin and origin not in settings.frontend_origins:
-                return JSONResponse({"detail": "Nguồn yêu cầu không được phép"}, status_code=403)
+            if origin:
+                allowed = origin in settings.frontend_origins
+                if not allowed and settings.is_vercel:
+                    host = (
+                        (
+                            request.headers.get("x-forwarded-host")
+                            or request.headers.get("host")
+                            or ""
+                        )
+                        .split(",")[0]
+                        .strip()
+                    )
+                    allowed = bool(host) and origin == f"https://{host}"
+                if not allowed:
+                    return JSONResponse({"detail": "Nguồn yêu cầu không được phép"}, status_code=403)
         content_length = request.headers.get("content-length")
         if content_length:
             try:
