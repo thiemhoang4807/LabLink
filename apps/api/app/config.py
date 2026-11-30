@@ -63,6 +63,13 @@ class Settings:
     database_url = normalize_database_url(
         os.getenv("DATABASE_URL") or os.getenv("POSTGRES_URL") or _default_db
     )
+    ephemeral_sqlite_demo = is_vercel and database_url.startswith("sqlite")
+    session_secret = (
+        os.getenv("SESSION_SECRET")
+        or os.getenv("VERCEL_DEPLOYMENT_ID")
+        or os.getenv("VERCEL_PROJECT_PRODUCTION_URL")
+        or "lablink-vercel-ephemeral-demo"
+    )
     storage_dir = Path(
         os.getenv(
             "STORAGE_DIR",

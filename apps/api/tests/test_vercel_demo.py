@@ -70,7 +70,7 @@ module = importlib.util.module_from_spec(spec)
 assert spec.loader is not None
 spec.loader.exec_module(module)
 
-with TestClient(module.app, headers={"X-Requested-With": "LabLink"}) as client:
+with TestClient(module.app, base_url="https://testserver", headers={"X-Requested-With": "LabLink"}) as client:
     health = client.get("/api/health")
     assert health.status_code == 200, health.text
     assert health.json()["status"] == "ok"
@@ -160,7 +160,7 @@ module = importlib.util.module_from_spec(spec)
 assert spec.loader is not None
 spec.loader.exec_module(module)
 
-with TestClient(module.app, headers={"X-Requested-With": "LabLink"}) as client:
+with TestClient(module.app, base_url="https://testserver", headers={"X-Requested-With": "LabLink"}) as client:
     same_host = client.post(
         "/api/auth/login",
         json={"email": "student@lablink.demo", "password": "Demo@2026!"},
@@ -190,6 +190,64 @@ with TestClient(module.app, headers={"X-Requested-With": "LabLink"}) as client:
         "VERCEL_URL",
     ):
         env.pop(key, None)
+    subprocess.run(
+        [sys.executable, "-c", script],
+        cwd=str(repo_root),
+        env=env,
+        check=True,
+    )
+
+
+def test_vercel_ephemeral_session_survives_missing_db_row(tmp_path):
+    repo_root = Path(__file__).resolve().parents[3]
+    db_file = (tmp_path / "vercel-ephemeral.db").as_posix()
+    script = """
+import importlib.util
+from pathlib import Path
+from fastapi.testclient import TestClient
+from sqlalchemy import delete
+
+entrypoint = Path("apps/api/vercel_index.py").resolve()
+spec = importlib.util.spec_from_file_location("vercel_api_index_ephemeral", str(entrypoint))
+module = importlib.util.module_from_spec(spec)
+assert spec.loader is not None
+spec.loader.exec_module(module)
+
+from app.database import SessionLocal
+from app.models import LoginSession
+
+with TestClient(module.app, base_url="https://testserver", headers={"X-Requested-With": "LabLink"}) as client:
+    login = client.post(
+        "/api/auth/login",
+        json={"email": "student@lablink.demo", "password": "Demo@2026!"},
+    )
+    assert login.status_code == 200, login.text
+
+    with SessionLocal() as db:
+        db.execute(delete(LoginSession))
+        db.commit()
+
+    me = client.get("/api/auth/me")
+    assert me.status_code == 200, me.text
+    assert me.json()["user"]["email"] == "student@lablink.demo"
+
+    client.cookies.set("lablink_session", "v1.tampered.invalid")
+    bad = client.get("/api/auth/me")
+    assert bad.status_code == 401
+"""
+    env = os.environ.copy()
+    env.update(
+        {
+            "VERCEL": "1",
+            "VERCEL_DEPLOYMENT_ID": "dpl_test_ephemeral_123",
+            "DATABASE_URL": f"sqlite:///{db_file}",
+            "STORAGE_DIR": str(tmp_path / "uploads"),
+            "APP_ENV": "development",
+            "SEED_DEMO": "true",
+            "COOKIE_SECURE": "true",
+            "AI_MODE": "local",
+        }
+    )
     subprocess.run(
         [sys.executable, "-c", script],
         cwd=str(repo_root),
