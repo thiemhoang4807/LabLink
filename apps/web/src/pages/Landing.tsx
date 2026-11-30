@@ -1,7 +1,8 @@
-import { useEffect, useState } from "react";
+import { type CSSProperties, useCallback, useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
-import { ArrowRight, ArrowUpRight, Check } from "lucide-react";
+import { ArrowRight, ArrowUp, ArrowUpRight, Check } from "lucide-react";
 import { Brand } from "../App";
+import { ThemeToggle } from "../theme";
 
 const LAB_SLIDES = [
   {
@@ -34,98 +35,295 @@ const LAB_SLIDES = [
   },
 ];
 
-const TRACK_SLIDES = [...LAB_SLIDES, LAB_SLIDES[0]];
 const SLIDE_INTERVAL_MS = 3200;
 
+function getStopTargets(
+  container: HTMLDivElement,
+  workflow: HTMLElement,
+): [number, number, number] {
+  const containerRect = container.getBoundingClientRect();
+  const workflowRect = workflow.getBoundingClientRect();
+  const rawSec1Top = Math.max(
+    0,
+    Math.round(workflowRect.top - containerRect.top + container.scrollTop),
+  );
+  const sec1Top = Math.max(0, rawSec1Top - 64);
+  const sec2Top = Math.max(sec1Top, container.scrollHeight - container.clientHeight);
+  return [0, sec1Top, sec2Top];
+}
+
 export function Landing() {
+  const pageRef = useRef<HTMLDivElement | null>(null);
+  const heroBandRef = useRef<HTMLDivElement | null>(null);
+  const heroContentRef = useRef<HTMLDivElement | null>(null);
+  const curtainRef = useRef<HTMLDivElement | null>(null);
+  const workflowRef = useRef<HTMLElement | null>(null);
+  const footerRef = useRef<HTMLElement | null>(null);
+  const animRafRef = useRef<number>(0);
+  const lockUntilRef = useRef(0);
   const [slideIndex, setSlideIndex] = useState(0);
-  const [isResetting, setIsResetting] = useState(false);
-  const [isPaused, setIsPaused] = useState(false);
-  const [docHidden, setDocHidden] = useState(() =>
-    typeof document !== "undefined" ? document.hidden : false,
-  );
-  const [reducedMotion, setReducedMotion] = useState(() =>
-    typeof window !== "undefined"
-      ? window.matchMedia("(prefers-reduced-motion: reduce)").matches
-      : false,
-  );
-
+  const [isHeaderOnCurtain, setIsHeaderOnCurtain] = useState(false);
   useEffect(() => {
-    const onVisibility = () => setDocHidden(document.hidden);
-    document.addEventListener("visibilitychange", onVisibility);
-
-    const media = window.matchMedia("(prefers-reduced-motion: reduce)");
-    const onMotionChange = (e: MediaQueryListEvent) =>
-      setReducedMotion(e.matches);
-    media.addEventListener("change", onMotionChange);
-
-    return () => {
-      document.removeEventListener("visibilitychange", onVisibility);
-      media.removeEventListener("change", onMotionChange);
-    };
-  }, []);
-
-  useEffect(() => {
-    if (docHidden || reducedMotion || isPaused) return;
     const timer = window.setInterval(() => {
-      setSlideIndex((prev) => (prev >= LAB_SLIDES.length ? prev : prev + 1));
+      setSlideIndex((prev) => (prev + 1) % LAB_SLIDES.length);
     }, SLIDE_INTERVAL_MS);
     return () => window.clearInterval(timer);
-  }, [docHidden, reducedMotion, isPaused]);
-
-  useEffect(() => {
-    if (slideIndex !== LAB_SLIDES.length) return;
-    let raf1 = 0;
-    let raf2 = 0;
-    const resetTimer = window.setTimeout(() => {
-      setIsResetting(true);
-      setSlideIndex(0);
-      raf1 = window.requestAnimationFrame(() => {
-        raf2 = window.requestAnimationFrame(() => {
-          setIsResetting(false);
-        });
-      });
-    }, 700);
-    return () => {
-      window.clearTimeout(resetTimer);
-      window.cancelAnimationFrame(raf1);
-      window.cancelAnimationFrame(raf2);
-    };
-  }, [slideIndex]);
+  }, []);
 
   const displayIndex = slideIndex % LAB_SLIDES.length;
-  const activeSlide = LAB_SLIDES[displayIndex];
 
   const selectSlide = (idx: number) => {
-    setIsResetting(false);
     setSlideIndex(idx);
   };
 
+  const scrollToSection = useCallback((index: 0 | 1 | 2) => {
+    const container = pageRef.current;
+    const curtain = curtainRef.current || workflowRef.current;
+    if (!container || !curtain) return;
+
+    if (animRafRef.current) {
+      window.cancelAnimationFrame(animRafRef.current);
+      animRafRef.current = 0;
+    }
+
+    const targets = getStopTargets(container, curtain);
+    const target = targets[index];
+    const start = container.scrollTop;
+    const distance = Math.abs(target - start);
+
+    const duration = Math.min(1180, Math.max(820, Math.round(760 + distance * 0.36)));
+    lockUntilRef.current = performance.now() + duration + 240;
+
+    if (distance < 2) {
+      container.scrollTop = target;
+      return;
+    }
+
+    let t0: number | null = null;
+
+    const step = (now: number) => {
+      if (t0 === null) t0 = now;
+      const t = Math.min(1, (now - t0) / duration);
+      const ease = t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+      container.scrollTop = start + (target - start) * ease;
+      if (t < 1) {
+        animRafRef.current = window.requestAnimationFrame(step);
+      } else {
+        container.scrollTop = target;
+        animRafRef.current = 0;
+      }
+    };
+
+    animRafRef.current = window.requestAnimationFrame(step);
+  }, []);
+
+  useEffect(() => {
+    const container = pageRef.current;
+    const curtain = curtainRef.current || workflowRef.current;
+    if (!container || !curtain) return;
+
+    const activeQuery = window.matchMedia("(min-width: 481px)");
+    let lastBelowSec1At = 0;
+
+    const syncVisualProgress = () => {
+      const isCurtainMode = activeQuery.matches;
+      const heroEl = heroContentRef.current;
+      if (isCurtainMode) {
+        const heroH = Math.max(1, heroBandRef.current?.offsetHeight || container.clientHeight);
+        const p = Math.min(1, Math.max(0, container.scrollTop / heroH));
+        if (heroEl) {
+          heroEl.style.transform = `translate3d(0, ${(-p * 42).toFixed(2)}px, 0) scale(${(1 - p * 0.055).toFixed(4)})`;
+          heroEl.style.opacity = `${(1 - p * 0.7).toFixed(3)}`;
+        }
+      } else if (heroEl) {
+        heroEl.style.transform = "";
+        heroEl.style.opacity = "";
+      }
+
+      const refTop = isCurtainMode ? container.getBoundingClientRect().top : 0;
+      const curtainTop = curtain.getBoundingClientRect().top - refTop;
+      setIsHeaderOnCurtain(curtainTop <= 32);
+    };
+
+    const onScroll = () => {
+      syncVisualProgress();
+      const [, sec1Top] = getStopTargets(container, curtain);
+      if (container.scrollTop > sec1Top + 24) {
+        lastBelowSec1At = performance.now();
+      }
+    };
+
+    const onWheel = (e: WheelEvent) => {
+      if (
+        !activeQuery.matches ||
+        e.ctrlKey ||
+        Math.abs(e.deltaY) < 4 ||
+        Math.abs(e.deltaY) < Math.abs(e.deltaX)
+      ) {
+        return;
+      }
+
+      if (animRafRef.current !== 0 || performance.now() < lockUntilRef.current) {
+        e.preventDefault();
+        return;
+      }
+
+      const [, sec1Top] = getStopTargets(container, curtain);
+      const top = container.scrollTop;
+
+      if (e.deltaY > 0 && top < sec1Top - 24) {
+        e.preventDefault();
+        scrollToSection(1);
+      } else if (e.deltaY < 0 && top > 2 && top <= sec1Top + 12) {
+        if (performance.now() - lastBelowSec1At < 280) {
+          return;
+        }
+        e.preventDefault();
+        scrollToSection(0);
+      }
+    };
+
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (!activeQuery.matches) return;
+      const el = document.activeElement;
+      if (
+        el instanceof HTMLInputElement ||
+        el instanceof HTMLTextAreaElement ||
+        el instanceof HTMLSelectElement ||
+        (el instanceof HTMLElement && el.isContentEditable)
+      ) {
+        return;
+      }
+
+      const [, sec1Top] = getStopTargets(container, curtain);
+      const top = container.scrollTop;
+
+      if ((e.key === "ArrowDown" || e.key === "PageDown") && top < sec1Top - 24) {
+        e.preventDefault();
+        scrollToSection(1);
+      } else if (
+        (e.key === "ArrowUp" || e.key === "PageUp") &&
+        top > 2 &&
+        top <= sec1Top + 12
+      ) {
+        e.preventDefault();
+        scrollToSection(0);
+      }
+    };
+
+    const onResize = () => {
+      syncVisualProgress();
+    };
+
+    syncVisualProgress();
+    container.addEventListener("scroll", onScroll, { passive: true });
+    window.addEventListener("scroll", onScroll, { passive: true });
+    window.addEventListener("wheel", onWheel, { passive: false });
+    window.addEventListener("keydown", onKeyDown);
+    window.addEventListener("resize", onResize, { passive: true });
+
+    return () => {
+      container.removeEventListener("scroll", onScroll);
+      window.removeEventListener("scroll", onScroll);
+      window.removeEventListener("wheel", onWheel);
+      window.removeEventListener("keydown", onKeyDown);
+      window.removeEventListener("resize", onResize);
+      if (animRafRef.current) {
+        window.cancelAnimationFrame(animRafRef.current);
+        animRafRef.current = 0;
+      }
+    };
+  }, [scrollToSection]);
+
+  useEffect(() => {
+    const container = pageRef.current;
+    if (!container) return;
+
+    const revealEls = Array.from(container.querySelectorAll<HTMLElement>("[data-reveal]"));
+    if (!revealEls.length) return;
+
+    if (typeof IntersectionObserver === "undefined") {
+      revealEls.forEach((el) => el.classList.add("is-visible"));
+      return;
+    }
+
+    const desktopQuery = window.matchMedia("(min-width: 481px)");
+    const isDesktop = desktopQuery.matches;
+    const pending = new Set<HTMLElement>(revealEls);
+
+    const revealPassedElements = () => {
+      if (!pending.size) return;
+      const desktop = desktopQuery.matches;
+      const limitY = desktop
+        ? container.getBoundingClientRect().bottom - 24
+        : window.innerHeight - 24;
+      pending.forEach((el) => {
+        if (el.getBoundingClientRect().top <= limitY) {
+          el.classList.add("is-visible");
+          observer.unobserve(el);
+          pending.delete(el);
+        }
+      });
+    };
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => {
+          if (entry.isIntersecting) {
+            const el = entry.target as HTMLElement;
+            el.classList.add("is-visible");
+            observer.unobserve(el);
+            pending.delete(el);
+          }
+        });
+      },
+      {
+        root: isDesktop ? container : null,
+        threshold: 0.12,
+        rootMargin: "0px 0px -24px 0px",
+      },
+    );
+
+    revealEls.forEach((el) => observer.observe(el));
+    revealPassedElements();
+
+    const scrollTarget: HTMLElement | Window = isDesktop ? container : window;
+    scrollTarget.addEventListener("scroll", revealPassedElements, { passive: true });
+    window.addEventListener("resize", revealPassedElements, { passive: true });
+
+    return () => {
+      observer.disconnect();
+      scrollTarget.removeEventListener("scroll", revealPassedElements);
+      window.removeEventListener("resize", revealPassedElements);
+    };
+  }, []);
+
   return (
-    <div className="landing-page">
-      <div className="landing-dark-band">
-        <header className="landing-header">
-          <div className="landing-container landing-header-inner">
-            <Link to="/" className="brand-link" aria-label="LabLink trang chủ">
-              <Brand />
+    <div ref={pageRef} className="landing-page">
+      <header className={`landing-header ${isHeaderOnCurtain ? "is-on-curtain" : ""}`}>
+        <div className="landing-container landing-header-inner">
+          <Link to="/" className="brand-link" aria-label="LabLink trang chủ">
+            <Brand />
+          </Link>
+
+          <div className="landing-header-actions">
+            <span className="landing-header-meta">UIT · ĐHQG-HCM / 2026</span>
+            <ThemeToggle className="landing-theme-toggle" />
+            <Link to="/login" className="landing-nav-login">
+              Đăng nhập
             </Link>
-
-            <div className="landing-header-actions">
-              <span className="landing-header-meta">UIT · ĐHQG-HCM / 2026</span>
-              <Link to="/login" className="landing-nav-login">
-                Đăng nhập
-              </Link>
-              <Link to="/login?mode=register" className="button primary small">
-                <span>Bắt đầu ngay</span>
-                <ArrowRight size={14} aria-hidden="true" />
-              </Link>
-            </div>
+            <Link to="/login?mode=register" className="button primary small">
+              <span>Bắt đầu ngay</span>
+              <ArrowRight size={14} aria-hidden="true" />
+            </Link>
           </div>
-        </header>
+        </div>
+      </header>
 
+      <div ref={heroBandRef} className="landing-dark-band">
         <section className="landing-hero" aria-labelledby="landing-title">
           <div className="landing-container">
-            <div className="landing-hero-grid">
+            <div ref={heroContentRef} className="landing-hero-grid">
               <div className="landing-hero-copy">
                 <p className="landing-kicker">KẾT NỐI NGHIÊN CỨU · SEAPP 2026</p>
                 <h1 id="landing-title" className="landing-headline">
@@ -155,30 +353,13 @@ export function Landing() {
               <div
                 className="landing-carousel"
                 aria-label="Hình ảnh không gian phòng nghiên cứu UIT"
-                onMouseEnter={() => setIsPaused(true)}
-                onMouseLeave={() => setIsPaused(false)}
-                onFocus={() => setIsPaused(true)}
-                onBlur={(e) => {
-                  if (!e.currentTarget.contains(e.relatedTarget as Node | null)) {
-                    setIsPaused(false);
-                  }
-                }}
               >
                 <div className="landing-photo-frame">
-                  <div
-                    className={
-                      isResetting
-                        ? "landing-carousel-track no-transition"
-                        : "landing-carousel-track"
-                    }
-                    style={{
-                      transform: `translate3d(-${slideIndex * 100}%, 0, 0)`,
-                    }}
-                  >
-                    {TRACK_SLIDES.map((slide, idx) => (
+                  <div className="landing-carousel-stack">
+                    {LAB_SLIDES.map((slide, idx) => (
                       <div
-                        className="landing-carousel-slide"
-                        key={`${slide.src}-${idx}`}
+                        className={`landing-carousel-slide ${idx === displayIndex ? "is-active" : ""}`}
+                        key={slide.src}
                         aria-hidden={idx !== slideIndex}
                       >
                         <img
@@ -193,11 +374,6 @@ export function Landing() {
                         />
                       </div>
                     ))}
-                  </div>
-
-                  <div className="landing-carousel-caption">
-                    <span>{activeSlide.label}</span>
-                    {isPaused && <span className="landing-carousel-paused">Tạm dừng</span>}
                   </div>
 
                   <div
@@ -219,8 +395,7 @@ export function Landing() {
                             <span className="landing-carousel-bar-fill done" />
                           ) : idx === displayIndex ? (
                             <span
-                              key={`${displayIndex}-${isPaused ? "p" : "r"}`}
-                              className={`landing-carousel-bar-fill active ${isPaused ? "is-paused" : ""}`}
+                              className="landing-carousel-bar-fill active"
                             />
                           ) : (
                             <span className="landing-carousel-bar-fill" />
@@ -232,40 +407,27 @@ export function Landing() {
                 </div>
               </div>
             </div>
-
-            <div className="landing-index" aria-label="Thông số nền tảng">
-              <div>
-                <span className="landing-index-code">01 / DANH BẠ</span>
-                <strong>24 nhóm nghiên cứu UIT</strong>
-              </div>
-              <div>
-                <span className="landing-index-code">02 / LĨNH VỰC</span>
-                <strong>AI · NLP · Vi mạch · An toàn</strong>
-              </div>
-              <div>
-                <span className="landing-index-code">03 / QUY TRÌNH</span>
-                <strong>Hồ sơ → Phỏng vấn → Nhận lab</strong>
-              </div>
-            </div>
           </div>
         </section>
       </div>
 
-      <main className="landing-bone-band">
-        <div className="landing-container landing-section-inner">
-          <div className="landing-section-head">
-            <span className="landing-section-code">QUY TRÌNH MỘT LUỒNG</span>
-            <h2>
-              Từ tìm lab đến nhận lớp nghiên cứu,{" "}
-              <em className="landing-heading-serif">trong cùng một nơi.</em>
-            </h2>
-          </div>
+      <div ref={curtainRef} className="landing-curtain">
+        <main ref={workflowRef} className="landing-bone-band">
+          <div className="landing-container landing-section-inner">
+            <div className="landing-section-head">
+              <h2>
+                Từ tìm lab đến nhận lớp nghiên cứu,{" "}
+                <em className="landing-heading-serif">trong cùng một nơi.</em>
+              </h2>
+            </div>
 
-          <div className="landing-ledger-grid">
-            <section
-              className="landing-spec-panel"
-              aria-label="Cơ chế đối chiếu và quy trình tuyển chọn"
-            >
+            <div className="landing-ledger-grid">
+              <section
+                data-reveal=""
+                className="landing-spec-panel landing-reveal"
+                style={{ "--reveal-delay": "100ms" } as CSSProperties}
+                aria-label="Cơ chế đối chiếu và quy trình tuyển chọn"
+              >
               <div className="landing-panel-head">
                 <span className="landing-section-code">01 / CƠ CHẾ ĐỐI CHIẾU</span>
                 <h3>Tiêu chí minh bạch, giảng viên quyết định</h3>
@@ -328,8 +490,8 @@ export function Landing() {
               </div>
 
               <p className="landing-spec-foot">
-                Truy vấn trợ lý sử dụng tìm kiếm từ khóa local trên dữ liệu lab và
-                công bố UIT; CV và bảng điểm PDF chỉ chia sẻ khi bạn chủ động nộp đơn.
+                Trợ lý đối chiếu trực tiếp trên dữ liệu lab và công bố UIT; CV và
+                bảng điểm PDF chỉ chia sẻ khi bạn chủ động nộp đơn.
               </p>
             </section>
 
@@ -337,7 +499,11 @@ export function Landing() {
               className="landing-roles-panel"
               aria-label="Lối vào theo vai trò"
             >
-              <article className="landing-role-card">
+              <article
+                data-reveal=""
+                className="landing-role-card landing-reveal"
+                style={{ "--reveal-delay": "190ms" } as CSSProperties}
+              >
                 <div className="landing-role-top">
                   <span className="landing-section-code">02 / SINH VIÊN UIT</span>
                   <h3>Khám phá 24 nhóm nghiên cứu &amp; nộp hồ sơ</h3>
@@ -367,7 +533,11 @@ export function Landing() {
                 </div>
               </article>
 
-              <article className="landing-role-card">
+              <article
+                data-reveal=""
+                className="landing-role-card landing-reveal"
+                style={{ "--reveal-delay": "280ms" } as CSSProperties}
+              >
                 <div className="landing-role-top">
                   <span className="landing-section-code">03 / GIẢNG VIÊN &amp; LAB</span>
                   <h3>Sàng lọc ứng viên &amp; cập nhật công bố khoa học</h3>
@@ -398,12 +568,84 @@ export function Landing() {
         </div>
       </main>
 
-      <footer className="landing-footer">
-        <div className="landing-container landing-footer-inner">
-          <span>LabLink · UIT SEApp 2026</span>
-          <span>Dữ liệu tuyển dụng minh họa giả lập · Nguồn danh bạ KHCN UIT</span>
+      <footer ref={footerRef} className="landing-footer">
+        <div className="landing-container">
+          <div
+            data-reveal=""
+            className="landing-footer-grid landing-reveal"
+            style={{ "--reveal-delay": "80ms" } as CSSProperties}
+          >
+            <div className="landing-footer-brand">
+              <Brand />
+              <p>
+                Nền tảng kết nối sinh viên với 24 nhóm nghiên cứu tại Trường ĐH
+                Công nghệ Thông tin – ĐHQG-HCM.
+              </p>
+              <span className="landing-footer-badge">UIT · ĐHQG-HCM / SEApp 2026</span>
+            </div>
+
+            <div className="landing-footer-col">
+              <h4>Điều hướng</h4>
+              <ul>
+                <li>
+                  <button type="button" onClick={() => scrollToSection(0)}>
+                    Trang chủ
+                  </button>
+                </li>
+                <li>
+                  <button type="button" onClick={() => scrollToSection(1)}>
+                    Quy trình tuyển lab
+                  </button>
+                </li>
+                <li>
+                  <Link to="/login">Đăng nhập</Link>
+                </li>
+                <li>
+                  <Link to="/login?mode=register">Tạo tài khoản</Link>
+                </li>
+              </ul>
+            </div>
+
+            <div className="landing-footer-col">
+              <h4>Cổng vai trò</h4>
+              <ul>
+                <li>
+                  <Link to="/login">Dành cho sinh viên UIT</Link>
+                </li>
+                <li>
+                  <Link to="/login">Dành cho giảng viên &amp; lab</Link>
+                </li>
+                <li>
+                  <Link to="/login">Trợ lý nghiên cứu AI</Link>
+                </li>
+              </ul>
+            </div>
+
+            <div className="landing-footer-col">
+              <h4>Minh bạch &amp; Dữ liệu</h4>
+              <ul className="landing-footer-notes">
+                <li>Điểm gợi ý AI chỉ mang tính tham khảo; giảng viên quyết định.</li>
+                <li>CV và bảng điểm PDF chỉ chia sẻ khi sinh viên chủ động nộp đơn.</li>
+                <li>Danh mục phòng lab dựa trên danh bạ KHCN UIT; dữ liệu tuyển dụng là giả lập minh họa.</li>
+              </ul>
+            </div>
+          </div>
+
+          <div className="landing-footer-bottom">
+            <span>© 2026 LabLink · Dự án dự thi SEApp 2026 — UIT, ĐHQG-HCM</span>
+            <button
+              type="button"
+              className="landing-footer-top-btn"
+              onClick={() => scrollToSection(0)}
+              aria-label="Về đầu trang"
+            >
+              <span>Về đầu trang</span>
+              <ArrowUp size={13} aria-hidden="true" />
+            </button>
+          </div>
         </div>
       </footer>
+      </div>
     </div>
   );
 }

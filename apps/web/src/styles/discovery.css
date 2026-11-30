@@ -40,16 +40,33 @@
   border-color: var(--primary-active);
 }
 
-/* Exposed Hairline Swiss KPI Bento Grid */
+:root[data-theme="dark"] .button.carbon {
+  background-color: rgba(42, 50, 76, 0.48);
+  background-image: linear-gradient(135deg, rgba(255, 255, 255, 0.1) 0%, rgba(255, 255, 255, 0.02) 100%);
+  border-color: rgba(255, 255, 255, 0.22);
+  color: var(--ink);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18), var(--shadow-xs);
+}
+
+:root[data-theme="dark"] .button.carbon:hover:not(:disabled) {
+  background-color: rgba(244, 92, 40, 0.79);
+  background-image: linear-gradient(135deg, rgba(255, 168, 120, 0.25) 0%, rgba(240, 86, 36, 0.75) 100%);
+  border-color: rgba(255, 205, 184, 0.46);
+  color: var(--on-primary);
+}
+
+/* Exposed Hairline Swiss KPI Bento Grid (Liquid Glass) */
 .stats-grid {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 1px;
-  background-color: var(--border);
-  border: 1px solid var(--border);
+  background-color: rgba(196, 206, 238, 0.45);
+  border: 1px solid var(--glass-border);
   border-radius: var(--radius-lg);
   overflow: hidden;
-  box-shadow: var(--shadow-xs);
+  backdrop-filter: var(--glass-blur);
+  -webkit-backdrop-filter: var(--glass-blur);
+  box-shadow: var(--glass-shadow);
 }
 
 .stat-card {
@@ -61,7 +78,8 @@
   text-align: left;
   gap: 14px;
   padding: 20px 22px;
-  background-color: var(--surface);
+  background-color: rgba(255, 255, 255, 0.36);
+  background-image: linear-gradient(135deg, rgba(255, 255, 255, 0.42) 0%, rgba(255, 255, 255, 0.06) 100%);
   border: 0;
   border-radius: 0;
   min-width: 0;
@@ -69,15 +87,45 @@
 }
 
 .stat-card:hover:not(.skeleton-stat) {
-  background-color: var(--bg);
+  background-color: rgba(255, 255, 255, 0.58);
 }
 
 .stat-card-featured {
   background-color: var(--carbon);
+  background-image: var(--grad-forest-featured);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22);
 }
 
 .stat-card-featured:hover:not(.skeleton-stat) {
+  background-color: #212b66;
+  background-image:
+    radial-gradient(circle at 100% 0%, rgba(255, 136, 96, 0.28), transparent 60%),
+    linear-gradient(145deg, #1f285e 0%, #2d3c85 100%);
+}
+
+:root[data-theme="dark"] .stats-grid {
+  background-color: rgba(255, 255, 255, 0.08);
+}
+
+:root[data-theme="dark"] .stat-card {
+  background-color: rgba(22, 27, 42, 0.38);
+  background-image: linear-gradient(135deg, rgba(255, 255, 255, 0.06) 0%, rgba(255, 255, 255, 0.01) 100%);
+}
+
+:root[data-theme="dark"] .stat-card:hover:not(.skeleton-stat) {
+  background-color: rgba(34, 41, 62, 0.56);
+}
+
+:root[data-theme="dark"] .stat-card-featured {
   background-color: var(--carbon-elevated);
+  background-image: var(--grad-forest-featured);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
+}
+
+:root[data-theme="dark"] .stat-card-featured:hover:not(.skeleton-stat) {
+  background-image:
+    radial-gradient(circle at 100% 0%, rgba(217, 90, 54, 0.2), transparent 60%),
+    linear-gradient(145deg, #1d2230 0%, #262d40 100%);
 }
 
 .stat-card-top {
@@ -96,7 +144,7 @@
 }
 
 .stat-card-featured .stat-label {
-  color: rgba(244, 243, 239, 0.72);
+  color: rgba(237, 242, 239, 0.74);
 }
 
 .stat-arrow {
@@ -113,7 +161,7 @@
 }
 
 .stat-card-featured .stat-arrow {
-  color: var(--primary);
+  color: var(--accent-on-dark);
 }
 
 .stat-value-group {
@@ -132,7 +180,7 @@
 }
 
 .stat-card-featured .stat-value {
-  color: var(--primary);
+  color: var(--accent-on-dark);
 }
 
 .stat-context {
@@ -142,7 +190,7 @@
 }
 
 .stat-card-featured .stat-context {
-  color: rgba(244, 243, 239, 0.72);
+  color: rgba(237, 242, 239, 0.74);
 }
 
 /* Dashboard 2-Column Content Grid */
@@ -176,13 +224,15 @@
 }
 
 .profile-widget {
-  background-color: var(--surface);
-  border: 1px solid var(--border);
+  background-color: var(--glass-bg);
+  backdrop-filter: var(--glass-blur);
+  -webkit-backdrop-filter: var(--glass-blur);
+  border: 1px solid var(--glass-border);
   border-radius: var(--radius-lg);
   overflow: hidden;
   display: flex;
   flex-direction: column;
-  box-shadow: var(--shadow-xs);
+  box-shadow: var(--glass-shadow);
 }
 
 .profile-widget-head {
@@ -192,6 +242,8 @@
   gap: 12px;
   padding: 16px 18px;
   background-color: var(--carbon);
+  background-image: var(--grad-forest);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18);
   color: var(--on-carbon);
   border-bottom: 1px solid var(--carbon);
 }
@@ -206,7 +258,7 @@
   font-variant-numeric: tabular-nums;
   font-size: 14px;
   font-weight: 700;
-  color: var(--primary);
+  color: var(--accent-on-dark);
 }
 
 .profile-widget-body {
@@ -230,6 +282,7 @@
   height: 100%;
   border-radius: 999px;
   background-color: var(--primary);
+  background-image: var(--grad-accent-bar);
   transform-origin: left center;
   transition: transform 240ms var(--ease);
 }
@@ -403,14 +456,16 @@
 
 /* Swiss Editorial LabCard (Grid & Row) */
 .lab-card {
-  background-color: var(--surface);
-  border: 1px solid var(--border);
+  background-color: var(--glass-bg);
+  backdrop-filter: var(--glass-blur);
+  -webkit-backdrop-filter: var(--glass-blur);
+  border: 1px solid var(--glass-border);
   border-radius: var(--radius-lg);
   overflow: hidden;
   display: flex;
   flex-direction: column;
   min-width: 0;
-  box-shadow: var(--shadow-xs);
+  box-shadow: var(--glass-shadow);
   transition:
     transform 200ms var(--ease),
     border-color 200ms var(--ease),
@@ -473,7 +528,7 @@
   background-color: var(--success);
 }
 
-/* Vermilion Match Pill + Inline Progress Meter */
+/* Emerald Match Pill + Inline Progress Meter */
 .lab-card .match-pill {
   display: inline-flex;
   align-items: center;
@@ -483,9 +538,9 @@
   font-variant-numeric: tabular-nums;
   font-size: 11.5px;
   font-weight: 600;
-  background-color: var(--accent-soft);
-  border: 1px solid var(--accent-border);
-  color: var(--accent-ink);
+  background-color: var(--success-bg);
+  border: 1px solid var(--success-border);
+  color: var(--success);
   white-space: nowrap;
 }
 
@@ -500,7 +555,7 @@
   width: 44px;
   height: 5px;
   border-radius: 999px;
-  background-color: var(--accent-border);
+  background-color: var(--success-border);
   overflow: hidden;
   display: inline-flex;
   flex-shrink: 0;
@@ -511,7 +566,8 @@
   width: 100%;
   height: 100%;
   border-radius: 999px;
-  background-color: var(--primary);
+  background-color: var(--success);
+  background-image: linear-gradient(90deg, #0b6b4b 0%, #249f74 100%);
   transform-origin: left center;
   transition: transform 240ms var(--ease);
 }

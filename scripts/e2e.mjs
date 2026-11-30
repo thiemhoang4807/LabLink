@@ -274,6 +274,7 @@ try {
   await addChips(studentPage, 'Thêm chủ đề', 'Nhập chủ đề...', 'NLP, AI');
   assert.deepEqual(await chips(studentPage, 'profile-skill-chip'), ['Python', 'ReactJS', 'SQL']);
   assert.deepEqual(await chips(studentPage, 'profile-interest-chip'), ['NLP', 'AI']);
+  await studentPage.locator('.profile-save-bar.is-dirty').getByText('Có thay đổi chưa lưu.', { exact: true }).waitFor();
   const saved = await expectMutation(studentPage, '/api/profile', 'PATCH', () => studentPage.getByRole('button', { name: saveProfile, exact: true }).click());
   assert.equal(saved.name, studentName);
   assert.equal(saved.gpa, 8.5);
@@ -281,7 +282,8 @@ try {
   assert.deepEqual(saved.interests, ['NLP', 'AI']);
   assert.equal(saved.consent_ai, false);
   await studentPage.getByRole('status').filter({ hasText: 'Đã lưu hồ sơ' }).waitFor();
-  checked('Student profile saved through UI, including GPA, skills and local-only consent');
+  await studentPage.locator('.profile-save-bar:not(.is-dirty)').getByText('Hồ sơ đã đồng bộ.', { exact: true }).waitFor();
+  checked('Student profile saved through UI with dirty-state sticky bar, GPA, skills and local-only consent');
 
   const pdfPath = path.join(artifactDir, 'fictitious-cv.pdf');
   await writeFile(pdfPath, pdfFixture());
@@ -319,6 +321,19 @@ try {
   await lowScoreCard.getByText('1% phù hợp', { exact: true }).waitFor();
   assert.deepEqual(pageErrors, [], 'Corrupted saved favorites must not crash lab cards.');
   checked('Corrupted favorites JSON recovers safely and explorer renders');
+  await studentPage.locator('.catalogue-note-details summary').click();
+  await studentPage.locator('.catalogue-note-details[open]').waitFor();
+  await studentPage.locator('.explore-page h1').click();
+  await studentPage.keyboard.press('/');
+  const topSearch = studentPage.locator('.top-search input');
+  assert.equal(await topSearch.evaluate(el => document.activeElement === el), true, 'Pressing / should focus topbar search');
+  await topSearch.fill('NLP');
+  await studentPage.locator('.active-filters-bar').getByRole('button', { name: 'Đặt lại', exact: true }).waitFor();
+  await topSearch.press('Escape');
+  assert.equal(await topSearch.inputValue(), '', 'First Escape should clear topbar search');
+  await topSearch.press('Escape');
+  assert.equal(await topSearch.evaluate(el => document.activeElement === el), false, 'Second Escape should blur empty topbar search');
+  checked('Explore catalogue notice, / quick-search shortcut, Escape clear/blur, and active filter bar work');
   await studentPage.locator('.card-title').filter({ hasText: labName }).click();
   const labDialog = studentPage.getByRole('dialog', { name: labName, exact: true });
   await labDialog.getByText('Fictitious RAG evaluation paper', { exact: true }).waitFor();
@@ -337,13 +352,31 @@ try {
   assert.equal(reply.mode, 'local');
   assert.ok(reply.sources.some(source => source.type === 'lab' && source.entity_id === lab.id));
   await studentPage.locator(`.chat-sources a[href="/explore?lab=${lab.id}"]`).waitFor();
+  await studentPage.locator('.filter-chip').first().waitFor();
+  await studentPage.getByRole('button', { name: 'Sao chép', exact: true }).click();
+  await studentPage.getByRole('button', { name: 'Đã sao chép', exact: true }).waitFor();
   await studentPage.screenshot({ path: path.join(artifactDir, 'student-rag.png'), fullPage: true });
-  checked('Local RAG returns grounded sources with working internal lab links');
+  checked('Local RAG returns grounded sources, structured filters, and working copy feedback');
 
   const lecturerPage = await lecturerContext.newPage();
-  await lecturerPage.goto(`${webUrl}/applications`);
+  await lecturerPage.goto(`${webUrl}/`);
+  await lecturerPage.locator('.profile-widget-head').getByText('Tiến độ tuyển chọn', { exact: true }).waitFor();
+  assert.equal(await lecturerPage.getByText('Hoàn thiện hồ sơ').count(), 0, 'Lecturer dashboard must not show student profile checklist');
+  await lecturerPage.locator('.activity-panel tbody tr').filter({ hasText: studentName }).getByRole('link', { name: 'Chi tiết', exact: true }).click();
+  const deepLinkedDialog = lecturerPage.getByRole('dialog', { name: studentName, exact: true });
+  await deepLinkedDialog.waitFor();
+  await deepLinkedDialog.getByRole('button', { name: 'Đóng', exact: true }).click();
+  checked('Lecturer dashboard shows pipeline progress widget and deep-links directly to candidate modal');
+
+  const interviewStageBtn = lecturerPage.locator('.app-pipeline-bar button').filter({ hasText: 'Phỏng vấn' });
+  await interviewStageBtn.click();
+  assert.equal(await interviewStageBtn.getAttribute('aria-pressed'), 'true');
+  assert.equal(await lecturerPage.locator('.app-kanban-box').filter({ hasText: studentName }).count(), 0);
+  await interviewStageBtn.click();
+  assert.equal(await interviewStageBtn.getAttribute('aria-pressed'), 'false');
   const candidate = lecturerPage.locator('.app-kanban-box').filter({ hasText: studentName });
   await candidate.waitFor();
+  checked('Applications pipeline bar filters Kanban cards interactively');
   await lecturerPage.screenshot({ path: path.join(artifactDir, 'lecturer-kanban.png'), fullPage: true });
   await candidate.getByRole('button', { name: 'Chi tiết', exact: true }).click();
   const candidateDialog = lecturerPage.getByRole('dialog', { name: studentName, exact: true });
@@ -377,6 +410,16 @@ try {
   await lecturerPage.getByRole('heading', { name: 'Chào bạn trở lại.', exact: true }).waitFor();
   assert.equal((await lecturerContext.request.get(`${webUrl}/api/auth/me`)).status(), 401);
   checked('Lecturer can sign out from the always-visible mobile header and revoke the server session');
+
+  await lecturerPage.setViewportSize({ width: 1440, height: 900 });
+  await lecturerPage.goto(`${webUrl}/`);
+  await lecturerPage.locator('.landing-ledger-grid').waitFor();
+  await lecturerPage.locator('.landing-weight-bar').waitFor();
+  await lecturerPage.locator('.landing-carousel').hover();
+  await lecturerPage.locator('.landing-carousel-paused').getByText('Tạm dừng', { exact: true }).waitFor();
+  await lecturerPage.locator('.landing-carousel-bar-btn').nth(1).click();
+  await lecturerPage.locator('.landing-carousel-caption').filter({ hasText: '02 / 04' }).waitFor();
+  checked('Landing workflow ledger renders and interactive carousel pauses on hover and switches slides');
 
   // Expire only this suite's SQLite session, then exercise the live shell's 401 handling.
   await execFileAsync(python, ['-c', "import sqlite3,sys; db=sqlite3.connect(sys.argv[1]); db.execute(\"UPDATE sessions SET expires_at='2000-01-01 00:00:00.000000' WHERE user_id=?\", (int(sys.argv[2]),)); db.commit(); db.close()", dbPath, String(registration.user.id)], { windowsHide: true });

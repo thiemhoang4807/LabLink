@@ -252,21 +252,23 @@ export function LabCard({
           </span>
 
           <div className="lab-card-top-right">
-            <span
-              className={`match-pill ${match ? "" : "match-pill-muted"}`}
-              title="Điểm gợi ý tương đối dựa trên hồ sơ"
-            >
-              {match && (
-                <span className="match-meter" aria-hidden="true">
-                  <i
-                    style={{
-                      transform: `scaleX(${Math.max(0.04, Math.min(1, Math.round(match.score) / 100))})`,
-                    }}
-                  />
-                </span>
-              )}
-              {score}
-            </span>
+            {(match || !hideApply) && (
+              <span
+                className={`match-pill ${match ? "" : "match-pill-muted"}`}
+                title="Điểm gợi ý tương đối dựa trên hồ sơ"
+              >
+                {match && (
+                  <span className="match-meter" aria-hidden="true">
+                    <i
+                      style={{
+                        transform: `scaleX(${Math.max(0.04, Math.min(1, Math.round(match.score) / 100))})`,
+                      }}
+                    />
+                  </span>
+                )}
+                {score}
+              </span>
+            )}
 
             {onSave && (
               <button

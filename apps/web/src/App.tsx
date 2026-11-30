@@ -34,6 +34,7 @@ import {
   X,
 } from "lucide-react";
 import { api, json, errorMessage, ApiError } from "./api";
+import { ThemeToggle } from "./theme";
 import type { User, Lab, Application, Match, DashboardMetrics } from "./types";
 import {
   Spinner,
@@ -375,9 +376,12 @@ function Login({
       <div className="login-topbar">
         <Link to="/" className="login-back-link">
           <ArrowLeft size={15} aria-hidden="true" />
-          <span>Trang giới thiệu</span>
+          <span>Trang chủ</span>
         </Link>
-        <span className="login-topbar-meta">UIT · SEApp 2026</span>
+        <div className="heading-actions-group">
+          <span className="login-topbar-meta">UIT · SEApp 2026</span>
+          <ThemeToggle />
+        </div>
       </div>
 
       <div className="login-form-stage">
@@ -580,8 +584,24 @@ function Shell({
     }),
     [notifications, setNotifications] = useState(false),
     [topSearch, setTopSearch] = useState(""),
-    [searchFocused, setSearchFocused] = useState(false);
+    [searchFocused, setSearchFocused] = useState(false),
+    [navActive, setNavActive] = useState<{ y: number; h: number; ready: boolean }>({
+      y: 0,
+      h: 36,
+      ready: false,
+    });
   const searchInputRef = useRef<HTMLInputElement>(null);
+  const navRef = useRef<HTMLElement>(null);
+  const hoverPillRef = useRef<HTMLSpanElement>(null);
+  const hoverStateRef = useRef({
+    currentY: 0,
+    targetY: 0,
+    currentH: 36,
+    targetH: 36,
+    visible: false,
+    initialized: false,
+    rafId: 0,
+  });
 
   const toggleSidebar = useCallback(() => {
     setSidebarCollapsed((prev) => {
@@ -628,6 +648,94 @@ function Shell({
   useEffect(() => {
     setMobileOpen(false);
   }, [location.pathname]);
+
+  useEffect(() => {
+    const nav = navRef.current;
+    if (!nav) return;
+    const activeEl = nav.querySelector<HTMLElement>(".nav-item.active");
+    if (activeEl) {
+      setNavActive({
+        y: activeEl.offsetTop,
+        h: activeEl.offsetHeight,
+        ready: true,
+      });
+    } else {
+      setNavActive((prev) => (prev.ready ? { ...prev, ready: false } : prev));
+    }
+  }, [location.pathname, user.role]);
+
+  useEffect(() => {
+    return () => {
+      if (hoverStateRef.current.rafId) {
+        window.cancelAnimationFrame(hoverStateRef.current.rafId);
+      }
+    };
+  }, []);
+
+  const stepHoverPill = useCallback(() => {
+    const s = hoverStateRef.current;
+    const pill = hoverPillRef.current;
+    if (!pill) {
+      s.rafId = 0;
+      return;
+    }
+
+    const dy = s.targetY - s.currentY;
+    const dh = s.targetH - s.currentH;
+    s.currentY += dy * 0.24;
+    s.currentH += dh * 0.24;
+
+    const stretchY = 1 + Math.min(0.08, Math.abs(dy) * 0.0035);
+    const stretchX = 1 - Math.min(0.015, Math.abs(dy) * 0.0006);
+
+    pill.style.transform = `translate3d(0, ${s.currentY.toFixed(2)}px, 0) scale(${stretchX.toFixed(4)}, ${stretchY.toFixed(4)})`;
+    pill.style.height = `${s.currentH.toFixed(1)}px`;
+
+    if (Math.abs(dy) > 0.15 || Math.abs(dh) > 0.15) {
+      s.rafId = window.requestAnimationFrame(stepHoverPill);
+    } else {
+      s.currentY = s.targetY;
+      s.currentH = s.targetH;
+      pill.style.transform = `translate3d(0, ${s.currentY.toFixed(2)}px, 0) scale(1, 1)`;
+      pill.style.height = `${s.currentH.toFixed(1)}px`;
+      s.rafId = 0;
+    }
+  }, []);
+
+  const moveHoverPill = useCallback(
+    (el: HTMLElement, pointerClientY?: number) => {
+      const s = hoverStateRef.current;
+      const pill = hoverPillRef.current;
+      let targetY = el.offsetTop;
+      if (pointerClientY !== undefined) {
+        const rect = el.getBoundingClientRect();
+        const relY = pointerClientY - rect.top - rect.height / 2;
+        targetY += Math.max(-4, Math.min(4, relY * 0.18));
+      }
+      s.targetY = targetY;
+      s.targetH = el.offsetHeight;
+
+      if (!s.initialized) {
+        s.currentY = targetY;
+        s.currentH = el.offsetHeight;
+        s.initialized = true;
+      }
+      if (!s.visible) {
+        s.visible = true;
+        pill?.classList.add("is-visible");
+      }
+      if (!s.rafId) {
+        s.rafId = window.requestAnimationFrame(stepHoverPill);
+      }
+    },
+    [stepHoverPill],
+  );
+
+  const hideHoverPill = useCallback(() => {
+    const s = hoverStateRef.current;
+    s.visible = false;
+    hoverPillRef.current?.classList.remove("is-visible");
+  }, []);
 
   useEffect(() => {
     if (location.pathname === "/explore") {
@@ -728,12 +836,37 @@ function Shell({
           </button>
         </div>
         <div className="sidebar-body">
-          <nav aria-label="Điều hướng chính">
+          <nav
+            ref={navRef}
+            aria-label="Điều hướng chính"
+            onMouseLeave={hideHoverPill}
+            onBlur={(e) => {
+              if (!e.currentTarget.contains(e.relatedTarget as Node | null)) {
+                hideHoverPill();
+              }
+            }}
+          >
+            <span
+              ref={hoverPillRef}
+              className="nav-hover-pill"
+              aria-hidden="true"
+            />
+            <span
+              className={`nav-active-pill ${navActive.ready ? "is-ready" : ""}`}
+              aria-hidden="true"
+              style={{
+                transform: `translate3d(0, ${navActive.y}px, 0)`,
+                height: `${navActive.h}px`,
+              }}
+            />
             {links.map((l) => (
               <NavLink
                 key={l.to}
                 to={l.to}
                 end={l.exact}
+                onMouseEnter={(e) => moveHoverPill(e.currentTarget)}
+                onMouseMove={(e) => moveHoverPill(e.currentTarget, e.clientY)}
+                onFocus={(e) => moveHoverPill(e.currentTarget)}
                 className={({ isActive }) =>
                   `nav-item ${isActive ? "active" : ""}`
                 }
@@ -866,6 +999,8 @@ function Shell({
                   </button>
                 )}
               </form>
+
+              <ThemeToggle />
 
               <button
                 type="button"

@@ -55,8 +55,25 @@ export function Assistant() {
 
   const copyAnswer = async (text: string, idx: number) => {
     try {
-      await navigator.clipboard?.writeText(text);
-      setCopiedIdx(idx);
+      if (navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(text);
+        setCopiedIdx(idx);
+        return;
+      }
+    } catch {
+      /* Fall back to temporary textarea copy below. */
+    }
+    try {
+      const ta = document.createElement("textarea");
+      ta.value = text;
+      ta.setAttribute("readonly", "");
+      ta.style.position = "fixed";
+      ta.style.opacity = "0";
+      document.body.appendChild(ta);
+      ta.select();
+      const copied = document.execCommand("copy");
+      document.body.removeChild(ta);
+      if (copied) setCopiedIdx(idx);
     } catch {
       /* Clipboard unavailable in restricted context. */
     }
@@ -319,10 +336,6 @@ export function Assistant() {
                     ([, v]) => v != null && (!Array.isArray(v) || v.length > 0),
                   )
                 : [];
-              const modeLabel =
-                m.reply?.mode === "openai"
-                  ? "Chế độ: OpenAI rerank + dữ liệu LabLink"
-                  : "Chế độ: Tìm kiếm từ khóa local (vector băm)";
 
               return (
                 <article
@@ -448,9 +461,6 @@ export function Assistant() {
 
                       {m.role === "assistant" && !m.error && (
                         <div className="reply-meta-bar">
-                          {m.reply && (
-                            <span className="reply-mode-chip">{modeLabel}</span>
-                          )}
                           <button
                             type="button"
                             className="reply-copy-btn"
@@ -578,8 +588,8 @@ export function Assistant() {
             </div>
             <p className="policy-note-quiet">
               {lecturer
-                ? "Mặc định dùng tìm kiếm từ khóa local trên dữ liệu lab, công bố và CV đính kèm đơn chưa rút thuộc lab bạn quản lý; không đọc bảng điểm."
-                : "Mặc định dùng tìm kiếm từ khóa local trên dữ liệu lab và công bố UIT; không tự gửi tên, email hay CV ra ngoài."}
+                ? "Truy xuất trực tiếp trên dữ liệu lab, công bố và CV đính kèm đơn chưa rút thuộc lab bạn quản lý; không đọc bảng điểm."
+                : "Truy xuất trực tiếp trên dữ liệu lab và công bố UIT; không tự gửi tên, email hay CV ra ngoài."}
             </p>
             <Link to="/profile" className="text-link">
               Quản lý quyền dùng AI
