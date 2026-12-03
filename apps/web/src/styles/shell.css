@@ -25,8 +25,12 @@
   flex-shrink: 0;
 }
 
-.brand-prism-core {
-  fill: var(--primary);
+.brand-mark-secondary {
+  opacity: 0.78;
+}
+
+.brand-link-core {
+  stroke: var(--primary);
 }
 
 .brand-wordmark {
@@ -266,8 +270,12 @@
     var(--shadow-xs);
 }
 
-.sidebar .brand-prism-core {
-  fill: #ffffff;
+.sidebar .brand-mark-secondary {
+  opacity: 0.76;
+}
+
+.sidebar .brand-link-core {
+  stroke: #ffffff;
 }
 
 .sidebar .brand-wordmark {
@@ -1026,6 +1034,7 @@
 
 :root[data-theme="dark"] .brand-mark {
   background-color: var(--carbon-elevated);
+  color: var(--on-carbon);
   border: 1px solid var(--border);
 }
 

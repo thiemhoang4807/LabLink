@@ -29,9 +29,14 @@
   color: var(--on-primary);
 }
 
-.landing-header .brand-prism-core,
-.landing-dark-band .brand-prism-core {
-  fill: var(--on-primary);
+.landing-header .brand-mark-secondary,
+.landing-dark-band .brand-mark-secondary {
+  opacity: 0.76;
+}
+
+.landing-header .brand-link-core,
+.landing-dark-band .brand-link-core {
+  stroke: var(--on-primary);
 }
 
 .landing-header .brand-wordmark,
@@ -631,8 +636,12 @@
   color: var(--on-primary);
 }
 
-.landing-footer .brand-prism-core {
-  fill: var(--on-primary);
+.landing-footer .brand-mark-secondary {
+  opacity: 0.76;
+}
+
+.landing-footer .brand-link-core {
+  stroke: var(--on-primary);
 }
 
 .landing-footer .brand-wordmark {

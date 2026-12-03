@@ -307,26 +307,26 @@ export function Brand() {
   return (
     <div className="brand" translate="no">
       <span className="brand-mark" aria-hidden="true">
-        <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none">
           <path
-            d="M8 2.25L13 5.25V10.75L8 13.75L3 10.75V5.25L8 2.25Z"
-            stroke="currentColor"
-            strokeWidth="1.5"
-            strokeLinejoin="round"
+            d="M5 4.75H8.25V15.75H13.25V19H7C5.89543 19 5 18.1046 5 17V4.75Z"
+            fill="currentColor"
           />
           <path
-            d="M8 2.25V8M8 8L13 5.25M8 8L3 5.25"
-            stroke="currentColor"
-            strokeWidth="1.35"
+            d="M19 19.25H15.75V8.25H10.75V5H17C18.1046 5 19 5.89543 19 7V19.25Z"
+            fill="currentColor"
+            className="brand-mark-secondary"
+          />
+          <path
+            d="M10.4 13.6L13.6 10.4"
+            strokeWidth="2.55"
             strokeLinecap="round"
-            strokeLinejoin="round"
-            opacity="0.82"
+            className="brand-link-core"
           />
-          <circle cx="8" cy="8" r="1.65" className="brand-prism-core" />
         </svg>
       </span>
       <span className="brand-wordmark" translate="no">
-        lablink
+        LabLink
       </span>
     </div>
   );
