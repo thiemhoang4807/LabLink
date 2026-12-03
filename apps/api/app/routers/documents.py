@@ -2,8 +2,9 @@ import re
 import secrets
 from pathlib import Path
 from typing import Literal
+from urllib.parse import quote
 
-from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile
+from fastapi import APIRouter, Depends, File, Form, HTTPException, Response, UploadFile
 from fastapi.responses import FileResponse
 from sqlalchemy import delete, select
 from sqlalchemy.orm import Session
@@ -11,11 +12,16 @@ from sqlalchemy.orm import Session
 from app.auth import get_current_user
 from app.config import settings
 from app.database import get_db
-from app.models import Application, ApplicationDocument, Document, Lab, ResearchChunk, User
+from app.models import Application, ApplicationDocument, Document, DocumentBlob, Lab, ResearchChunk, User
 from app.serializers import document_json
 from app.services.documents import extract_pdf_text
 
 router = APIRouter(prefix="/api/documents", tags=["Private documents"])
+
+
+def _content_disposition_header(filename: str) -> str:
+    ascii_name = filename.encode("latin-1", "ignore").decode("latin-1").replace('"', "").replace("\\", "").strip() or "document.pdf"
+    return f"attachment; filename=\"{ascii_name}\"; filename*=utf-8''{quote(filename, safe='')}"
 
 
 def storage_path(document: Document) -> Path:
@@ -48,16 +54,23 @@ def upload_document(kind: Literal["cv", "transcript"] = Form(...), file: UploadF
     except ValueError as error:
         raise HTTPException(422, str(error))
     storage_key = secrets.token_hex(24) + ".pdf"
-    settings.storage_dir.mkdir(parents=True, exist_ok=True)
-    path = settings.storage_dir / storage_key
+    path: Path | None = None
+    if not settings.is_vercel:
+        settings.storage_dir.mkdir(parents=True, exist_ok=True)
+        path = settings.storage_dir / storage_key
     document = Document(user_id=user.id, kind=kind, filename=filename, storage_key=storage_key,
                         size_bytes=len(data), extracted_text=extracted_text)
     try:
-        path.write_bytes(data)
+        if path is not None:
+            path.write_bytes(data)
         db.add(document)
+        db.flush()
+        db.add(DocumentBlob(document_id=document.id, content=data))
         db.commit()
     except Exception:
-        path.unlink(missing_ok=True)
+        db.rollback()
+        if path is not None:
+            path.unlink(missing_ok=True)
         raise
     return document_json(document)
 
@@ -73,10 +86,21 @@ def download_document(document_id: int, user: User = Depends(get_current_user), 
     if not permitted:
         raise HTTPException(404, "Không tìm thấy tài liệu")
     path = storage_path(document)
-    if not path.is_file():
+    if path.is_file():
+        return FileResponse(path, media_type="application/pdf", filename=document.filename,
+                            headers={"Cache-Control": "no-store", "X-Content-Type-Options": "nosniff"}, content_disposition_type="attachment")
+    blob = db.get(DocumentBlob, document.id)
+    if blob is None:
         raise HTTPException(404, "Không tìm thấy tệp tài liệu")
-    return FileResponse(path, media_type="application/pdf", filename=document.filename,
-                        headers={"Cache-Control": "no-store", "X-Content-Type-Options": "nosniff"}, content_disposition_type="attachment")
+    return Response(
+        content=blob.content,
+        media_type="application/pdf",
+        headers={
+            "Content-Disposition": _content_disposition_header(document.filename),
+            "Cache-Control": "no-store",
+            "X-Content-Type-Options": "nosniff",
+        },
+    )
 
 
 @router.delete("/{document_id}")

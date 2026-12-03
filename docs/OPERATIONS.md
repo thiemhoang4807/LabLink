@@ -44,10 +44,12 @@ Blueprint Render chỉ dành cho bản demo SEApp. Triển khai pilot cần cấ
 Repository đã có sẵn [`vercel.json`](../vercel.json) (dùng mô hình Vercel Services kết nối `apps/web` + `apps/api`) và [`apps/api/vercel_index.py`](../apps/api/vercel_index.py) để deploy đồng thời frontend tĩnh React (trên CDN) và API FastAPI Serverless (`/api/*`) trên cùng domain `*.vercel.app` nhằm giữ nguyên cookie same-origin.
 
 1. Đăng nhập Vercel bằng GitHub và chọn **Add New… → Project → Import** repository LabLink (giữ nguyên cài đặt tự nhận diện từ `vercel.json`) rồi bấm **Deploy**.
-2. Để dữ liệu demo không bị reset sau mỗi lần cold start hoặc redeploy, vào tab **Storage → Connect Database → Neon Serverless Postgres** ngay trong project Vercel (tự động gắn `DATABASE_URL` / `POSTGRES_URL` có hỗ trợ `pgvector`), rồi **Redeploy** một lần.
-3. Nếu chưa nối Postgres, API tự fallback sang SQLite tạm tại `/tmp/lablink-vercel-demo.db` (dữ liệu đặt lại theo vòng đời serverless instance).
+2. Kết nối **Storage → Neon Serverless Postgres** (`DATABASE_URL` / `POSTGRES_URL` có hỗ trợ `pgvector`) để lưu bền vững tài khoản, đơn ứng tuyển, session và `document_blobs` (PDF CV/bảng điểm).
+3. Đặt biến môi trường `ENABLE_PUBLIC_E2E=true` trên Vercel khi muốn bật đầy đủ luồng E2E công khai (đăng ký tài khoản mới, upload/tải PDF CV và bảng điểm); khi `ENABLE_PUBLIC_E2E` không bật, API giữ chế độ hạn chế tắt `/api/auth/register` và `/api/documents`.
+4. (Tùy chọn Free Tier Gemini Agent/RAG) Khi bật `ENABLE_PUBLIC_E2E=true`, có thể đặt `AI_MODE=gemini` và `GEMINI_API_KEY` (mặc định dùng `gemini-3.5-flash-lite` + `gemini-embedding-001` qua OpenAI-compatible endpoint của Gemini; nếu thiếu key hoặc chạm giới hạn Free Tier sẽ tự fallback về `local`).
+5. Kiểm thử E2E trên URL công khai: `E2E_BASE_URL=https://lablink-demo.vercel.app npm run test:e2e`.
 
-Lưu ý: Entrypoint Vercel dùng chế độ public demo (`create_vercel_demo`), luôn chạy `AI_MODE=local`, bật `COOKIE_SECURE=true`, gắn `X-Robots-Tag: noindex, nofollow`, tắt `/api/auth/register` và `/api/documents`, đồng thời chỉ dùng cho tài khoản và dữ liệu giả lập.
+Lưu ý: Entrypoint Vercel dùng `create_vercel_demo`, mặc định `AI_MODE=local` (chỉ bật `gemini`/`openai` khi `ENABLE_PUBLIC_E2E=true`), bật `COOKIE_SECURE=true`, gắn `X-Robots-Tag: noindex, nofollow`, và chỉ dùng cho tài khoản và dữ liệu giả lập. Nếu chưa nối Postgres, API fallback sang SQLite tạm tại `/tmp/lablink-vercel-demo.db` (chỉ phù hợp demo ngắn hạn).
 
 ## Backup dữ liệu local
 

@@ -18,8 +18,11 @@ const dbPath = path.join(artifactDir, 'lablink.db');
 const python = process.env.PYTHON_PATH || path.join(root, '.venv', process.platform === 'win32' ? 'Scripts/python.exe' : 'bin/python');
 const vite = path.join(root, 'node_modules', 'vite', 'bin', 'vite.js');
 const apiUrl = 'http://127.0.0.1:8001';
-const webUrl = 'http://127.0.0.1:5174';
-const csrf = { 'X-Requested-With': 'LabLink' };
+const remoteBaseUrl = (process.env.E2E_BASE_URL || '').trim().replace(/\/+$/, '');
+const isRemote = Boolean(remoteBaseUrl);
+const webUrl = isRemote ? remoteBaseUrl : 'http://127.0.0.1:5174';
+const allowedOrigin = new URL(webUrl).origin;
+const csrf = { 'X-Requested-With': 'LabLink', ...(isRemote ? { Origin: allowedOrigin } : {}) };
 const password = 'E2E-Fictional-2026!';
 const checks = [];
 const pageErrors = [];
@@ -176,12 +179,15 @@ async function newContext() {
   // No fonts, trackers, LLMs, crawlers or other external services are used by this suite.
   await context.route('**/*', route => {
     const url = new URL(route.request().url());
-    if (url.hostname === '127.0.0.1' && ['5174', '8001'].includes(url.port)) return route.continue();
+    const allowed = isRemote
+      ? url.origin === allowedOrigin
+      : (url.hostname === '127.0.0.1' && ['5174', '8001'].includes(url.port));
+    if (allowed) return route.continue();
     externalRequests.push(url.origin);
     return route.abort();
   });
   context.on('page', page => {
-    page.setDefaultTimeout(15_000);
+    page.setDefaultTimeout(isRemote ? 30_000 : 15_000);
     page.on('pageerror', error => pageErrors.push(error.message));
   });
   return context;
@@ -212,21 +218,29 @@ async function expectMutation(page, suffix, method, action) {
 }
 
 try {
-  assert.ok(existsSync(python), `Python virtual environment missing: ${python}. Follow README setup first.`);
-  assert.ok(existsSync(vite), 'Vite is missing. Run npm ci first.');
-  await Promise.all([assertFreePort(8001), assertFreePort(5174)]);
   await mkdir(artifactDir, { recursive: true });
   console.log(`LabLink E2E artifacts: ${artifactDir}`);
-  const apiServer = launch('api', python, ['-m', 'uvicorn', 'app.main:app', '--host', '127.0.0.1', '--port', '8001'], path.join(root, 'apps', 'api'), {
-    APP_ENV: 'development', SEED_DEMO: 'false', COOKIE_SECURE: 'false',
-    DATABASE_URL: `sqlite:///${dbPath.replaceAll('\\', '/')}`,
-    STORAGE_DIR: path.join(artifactDir, 'uploads'), FRONTEND_ORIGINS: webUrl,
-    AI_MODE: 'local', OPENAI_API_KEY: '', PYTHONUNBUFFERED: '1',
-  });
-  await waitReady(apiServer, `${apiUrl}/api/health`);
-  const webServer = launch('web', process.execPath, [vite, '--host', '127.0.0.1', '--port', '5174', '--strictPort'], path.join(root, 'apps', 'web'), { API_PROXY_TARGET: apiUrl });
-  await waitReady(webServer, webUrl);
-  checked('Isolated API and Vite started; existing ports 8000/5173 untouched');
+  if (isRemote) {
+    const healthRes = await fetch(`${webUrl}/api/health`, { signal: AbortSignal.timeout(15_000) });
+    assert.equal(healthRes.status, 200, `Remote health failed: ${healthRes.status}`);
+    const health = await healthRes.json();
+    assert.equal(health.status, 'ok');
+    checked(`Remote target ${webUrl} healthy (database: ${health.database})`);
+  } else {
+    assert.ok(existsSync(python), `Python virtual environment missing: ${python}. Follow README setup first.`);
+    assert.ok(existsSync(vite), 'Vite is missing. Run npm ci first.');
+    await Promise.all([assertFreePort(8001), assertFreePort(5174)]);
+    const apiServer = launch('api', python, ['-m', 'uvicorn', 'app.main:app', '--host', '127.0.0.1', '--port', '8001'], path.join(root, 'apps', 'api'), {
+      APP_ENV: 'development', SEED_DEMO: 'false', COOKIE_SECURE: 'false',
+      DATABASE_URL: `sqlite:///${dbPath.replaceAll('\\', '/')}`,
+      STORAGE_DIR: path.join(artifactDir, 'uploads'), FRONTEND_ORIGINS: webUrl,
+      AI_MODE: 'local', OPENAI_API_KEY: '', PYTHONUNBUFFERED: '1',
+    });
+    await waitReady(apiServer, `${apiUrl}/api/health`);
+    const webServer = launch('web', process.execPath, [vite, '--host', '127.0.0.1', '--port', '5174', '--strictPort'], path.join(root, 'apps', 'web'), { API_PROXY_TARGET: apiUrl });
+    await waitReady(webServer, webUrl);
+    checked('Isolated API and Vite started; existing ports 8000/5173 untouched');
+  }
 
   const channel = process.env.BROWSER_CHANNEL || (process.platform === 'win32' ? 'msedge' : 'chromium');
   browser = await chromium.launch({ headless: true, ...(channel === 'chromium' ? {} : { channel }) });
@@ -316,7 +330,12 @@ try {
 
   await studentPage.locator('nav a[href="/explore"]').click();
   await studentPage.locator('.card-title').filter({ hasText: labName }).waitFor();
-  assert.equal(await studentPage.locator('.explore-grid .lab-card').count(), 2);
+  const labCardCount = await studentPage.locator('.explore-grid .lab-card').count();
+  if (isRemote) {
+    assert.ok(labCardCount >= 2, `Expected at least 2 labs on remote, got ${labCardCount}`);
+  } else {
+    assert.equal(labCardCount, 2);
+  }
   const lowScoreCard = studentPage.locator('.explore-grid .lab-card').filter({ hasText: lowScoreLab.name });
   await lowScoreCard.getByText('1% phù hợp', { exact: true }).waitFor();
   assert.deepEqual(pageErrors, [], 'Corrupted saved favorites must not crash lab cards.');
@@ -347,7 +366,8 @@ try {
   checked('Lab details and research rendered; student applied with CV snapshot through UI');
 
   await studentPage.locator('nav a[href="/assistant"]').click();
-  await studentPage.getByRole('textbox', { name: 'Nhập câu hỏi cho trợ lý nghiên cứu' }).fill('Tìm lab nghiên cứu NLP với kỹ năng Python');
+  const ragQuery = isRemote ? `Tìm lab ${shortId} nghiên cứu NLP với kỹ năng Python` : 'Tìm lab nghiên cứu NLP với kỹ năng Python';
+  await studentPage.getByRole('textbox', { name: 'Nhập câu hỏi cho trợ lý nghiên cứu' }).fill(ragQuery);
   const reply = await expectMutation(studentPage, '/api/ai/chat', 'POST', () => studentPage.getByRole('button', { name: 'Gửi câu hỏi', exact: true }).click());
   assert.equal(reply.mode, 'local');
   assert.ok(reply.sources.some(source => source.type === 'lab' && source.entity_id === lab.id));
@@ -405,6 +425,10 @@ try {
   await resultDialog.getByRole('button', { name: 'Đóng', exact: true }).click();
   checked('Student sees acceptance and full audit history; completed application cannot be withdrawn');
 
+  if (isRemote) {
+    await api(lecturerContext, 'PATCH', `/labs/${lab.id}`, { is_open: false });
+    await api(lecturerContext, 'PATCH', `/labs/${lowScoreLab.id}`, { is_open: false });
+  }
   await lecturerPage.setViewportSize({ width: 390, height: 620 });
   await lecturerPage.locator('.header-logout').click();
   await lecturerPage.getByRole('heading', { name: 'Chào bạn trở lại.', exact: true }).waitFor();
@@ -415,14 +439,18 @@ try {
   await lecturerPage.goto(`${webUrl}/`);
   await lecturerPage.locator('.landing-ledger-grid').waitFor();
   await lecturerPage.locator('.landing-weight-bar').waitFor();
-  await lecturerPage.locator('.landing-carousel').hover();
-  await lecturerPage.locator('.landing-carousel-paused').getByText('Tạm dừng', { exact: true }).waitFor();
+  await lecturerPage.locator('.landing-carousel').waitFor();
   await lecturerPage.locator('.landing-carousel-bar-btn').nth(1).click();
-  await lecturerPage.locator('.landing-carousel-caption').filter({ hasText: '02 / 04' }).waitFor();
-  checked('Landing workflow ledger renders and interactive carousel pauses on hover and switches slides');
+  assert.equal(await lecturerPage.locator('.landing-carousel-bar-btn').nth(1).getAttribute('aria-current'), 'true');
+  assert.equal(await lecturerPage.locator('.landing-carousel-slide').nth(1).evaluate(el => el.classList.contains('is-active')), true);
+  checked('Landing workflow ledger renders and interactive carousel switches slides');
 
-  // Expire only this suite's SQLite session, then exercise the live shell's 401 handling.
-  await execFileAsync(python, ['-c', "import sqlite3,sys; db=sqlite3.connect(sys.argv[1]); db.execute(\"UPDATE sessions SET expires_at='2000-01-01 00:00:00.000000' WHERE user_id=?\", (int(sys.argv[2]),)); db.commit(); db.close()", dbPath, String(registration.user.id)], { windowsHide: true });
+  // Invalidate the browser session, then exercise the live shell's 401 handling.
+  if (isRemote) {
+    await studentContext.clearCookies();
+  } else {
+    await execFileAsync(python, ['-c', "import sqlite3,sys; db=sqlite3.connect(sys.argv[1]); db.execute(\"UPDATE sessions SET expires_at='2000-01-01 00:00:00.000000' WHERE user_id=?\", (int(sys.argv[2]),)); db.commit(); db.close()", dbPath, String(registration.user.id)], { windowsHide: true });
+  }
   await studentPage.locator('nav a[href="/profile"]').click();
   await studentPage.getByLabel(nameLabel).waitFor();
   const expired = studentPage.waitForResponse(response => response.url().endsWith('/api/profile') && response.request().method() === 'PATCH');

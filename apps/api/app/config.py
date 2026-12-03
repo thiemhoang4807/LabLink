@@ -85,6 +85,9 @@ class Settings:
         os.getenv("SEED_DEMO", "true" if app_env == "development" else "false").lower()
         == "true"
     )
+    enable_public_e2e = (
+        os.getenv("ENABLE_PUBLIC_E2E", "false").strip().lower() in {"1", "true", "yes"}
+    )
     frontend_origins = resolve_frontend_origins(
         os.getenv("FRONTEND_ORIGINS"),
         is_vercel=is_vercel,

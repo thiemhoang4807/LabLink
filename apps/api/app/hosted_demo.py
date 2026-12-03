@@ -36,14 +36,18 @@ class DemoWebFiles(StaticFiles):
 def _validate_public_demo_settings(
     *, require_sqlite: bool, require_origins: bool = True
 ) -> None:
+    ai_mode = os.environ.get("AI_MODE", "local").strip().lower()
+    allowed_ai_modes = (
+        {"local", "gemini", "openai"} if settings.enable_public_e2e else {"local"}
+    )
     if (
         settings.app_env != "development"
         or not settings.seed_demo
         or not settings.cookie_secure
-        or os.environ.get("AI_MODE", "local").lower() != "local"
+        or ai_mode not in allowed_ai_modes
     ):
         raise RuntimeError(
-            "Hosted demo requires development seed, Secure cookies and local AI"
+            "Hosted demo requires development seed, Secure cookies and an allowed AI mode"
         )
     if require_sqlite and not settings.database_url.startswith("sqlite:///"):
         raise RuntimeError("Hosted demo requires SQLite")
@@ -56,11 +60,11 @@ def _validate_public_demo_settings(
         raise RuntimeError("Hosted demo requires an HTTPS frontend origin")
 
 
-def apply_public_demo_restrictions(app: FastAPI) -> FastAPI:
+def apply_public_demo_restrictions(app: FastAPI, *, restrict_routes: bool = True) -> FastAPI:
     @app.middleware("http")
     async def restrict_public_demo(request: Request, call_next) -> Response:
         path = request.url.path.rstrip("/")
-        if (
+        if restrict_routes and (
             path == "/api/auth/register"
             or path == "/api/documents"
             or path.startswith("/api/documents/")
@@ -85,11 +89,17 @@ def create_hosted_demo() -> FastAPI:
     if not (web_dir / "index.html").is_file():
         raise RuntimeError("Build the React frontend before serving the demo")
 
-    app = apply_public_demo_restrictions(create_app(public_demo=True))
+    app = apply_public_demo_restrictions(
+        create_app(public_demo=True),
+        restrict_routes=not settings.enable_public_e2e,
+    )
     app.mount("/", DemoWebFiles(directory=web_dir, html=True), name="demo-web")
     return app
 
 
 def create_vercel_demo() -> FastAPI:
     _validate_public_demo_settings(require_sqlite=False, require_origins=False)
-    return apply_public_demo_restrictions(create_app(public_demo=True))
+    return apply_public_demo_restrictions(
+        create_app(public_demo=True),
+        restrict_routes=not settings.enable_public_e2e,
+    )

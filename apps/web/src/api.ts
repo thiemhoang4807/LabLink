@@ -36,7 +36,7 @@ export async function api<T>(
   const retrySafe = ["GET", "HEAD", "OPTIONS"].includes(method);
   const maxRetries = retrySafe ? (options.retries ?? 2) : 0;
   const baseDelay = options.retryDelayMs ?? 400;
-  const timeoutMs = options.timeoutMs ?? 15000;
+  const timeoutMs = options.timeoutMs ?? 30000;
 
   const headers = new Headers(options.headers);
   headers.set("X-Requested-With", "LabLink");

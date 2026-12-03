@@ -366,7 +366,19 @@ export function Assistant() {
 
                       {m.reply && (
                         <>
-                          {m.reply.warning && <Notice>{m.reply.warning}</Notice>}
+                          {m.reply.warning && (
+                            <Notice>
+                              {m.reply.warning}
+                              {m.reply.warning.includes("đồng ý") && (
+                                <>
+                                  {" "}
+                                  <Link to="/profile#privacy">
+                                    Bật chia sẻ AI tại Hồ sơ
+                                  </Link>
+                                </>
+                              )}
+                            </Notice>
+                          )}
                           {filterEntries.length > 0 && (
                             <div className="filter-summary">
                               <span className="filter-summary-label">
@@ -461,6 +473,22 @@ export function Assistant() {
 
                       {m.role === "assistant" && !m.error && (
                         <div className="reply-meta-bar">
+                          {m.reply && (
+                            <span className="filter-chip">
+                              {m.reply.mode === "gemini"
+                                ? m.reply.model &&
+                                  m.reply.model !== "gemini-3.5-flash-lite"
+                                  ? `Gemini · ${m.reply.model}`
+                                  : "Gemini 3.5 Flash-Lite"
+                                : m.reply.mode === "gemini_embeddings"
+                                  ? "Gemini Embeddings"
+                                  : m.reply.mode === "openai"
+                                    ? `AI ngoài${m.reply.model ? ` · ${m.reply.model}` : ""}`
+                                    : m.reply.mode === "local_fallback"
+                                      ? "Dự phòng nội bộ (local)"
+                                      : "Truy xuất nội bộ (local)"}
+                            </span>
+                          )}
                           <button
                             type="button"
                             className="reply-copy-btn"

@@ -30,10 +30,11 @@ services:
       SEED_DEMO: "true"
       FRONTEND_ORIGINS: http://localhost:8080,http://127.0.0.1:8080
       AI_MODE: ${AI_MODE:-local}
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
       OPENAI_API_KEY: ${OPENAI_API_KEY:-}
-      OPENAI_BASE_URL: ${OPENAI_BASE_URL:-https://api.openai.com/v1}
-      EMBEDDING_MODEL: ${EMBEDDING_MODEL:-text-embedding-3-small}
-      CHAT_MODEL: ${CHAT_MODEL:-gpt-4.1-mini}
+      OPENAI_BASE_URL: ${OPENAI_BASE_URL:-}
+      EMBEDDING_MODEL: ${EMBEDDING_MODEL:-}
+      CHAT_MODEL: ${CHAT_MODEL:-}
       CRAWL_ALLOWED_HOSTS: ${CRAWL_ALLOWED_HOSTS:-uit.edu.vn}
     volumes:
       - api_data:/app/data

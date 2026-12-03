@@ -315,3 +315,100 @@ def test_import_confirmation_persists_only_reviewed_metadata(client, login, monk
     assert client.post("/api/ai/import/confirm", json=payload).status_code == 409
     payload["source_url"] = "https://127.0.0.1/"
     assert client.post("/api/ai/import/confirm", json=payload).status_code == 422
+
+
+def test_gemini_free_tier_defaults_normalization_and_missing_key_fallback(dataset, monkeypatch):
+    db, users, _ = dataset
+    monkeypatch.setenv("AI_MODE", "gemini")
+    monkeypatch.delenv("GEMINI_API_KEY", raising=False)
+    monkeypatch.delenv("OPENAI_API_KEY", raising=False)
+    monkeypatch.delenv("OPENAI_BASE_URL", raising=False)
+    monkeypatch.delenv("EMBEDDING_MODEL", raising=False)
+    monkeypatch.delenv("CHAT_MODEL", raising=False)
+
+    provider = ai.OpenAIProvider()
+    assert provider.base == "https://generativelanguage.googleapis.com/v1beta/openai"
+    assert provider.embedding_model == "gemini-embedding-001"
+    assert provider.chat_model == "gemini-3.5-flash-lite"
+
+    users[2].consent_ai = True
+    db.commit()
+    result = ai.answer_query(db, users[0], "React AI")
+    assert result["mode"] == "local_fallback"
+    assert result["sources"]
+    assert result["warning"]
+
+
+def test_gemini_agent_tool_calling_and_privacy_boundary(dataset, monkeypatch):
+    db, users, labs = dataset
+    users[2].consent_ai = True
+    cv = Document(user_id=users[2].id, kind="cv", filename="private-cv.pdf", storage_key="gem-key", size_bytes=100, extracted_text="RAW_CV_MARKER React")
+    db.add(cv)
+    db.flush()
+    application = db.scalar(select(Application).where(Application.student_id == users[2].id))
+    db.add(ApplicationDocument(application_id=application.id, document_id=cv.id))
+    db.commit()
+
+    monkeypatch.setenv("AI_MODE", "gemini")
+    monkeypatch.setenv("GEMINI_API_KEY", "test-gemini-free-tier-key")
+
+    captured_payloads = []
+    chat_turns = {"count": 0}
+
+    def fake_call(self, endpoint, data):
+        captured_payloads.append((endpoint, json.dumps(data, ensure_ascii=False)))
+        if endpoint == "/embeddings":
+            items = data["input"]
+            raw_vec = [3.0] + [0.0] * (ai.DIMENSIONS - 1)
+            return {"data": [{"index": idx, "embedding": raw_vec} for idx in range(len(items))]}
+        chat_turns["count"] += 1
+        if chat_turns["count"] == 1:
+            return {
+                "choices": [{
+                    "message": {
+                        "content": "",
+                        "tool_calls": [{
+                            "id": "call_1",
+                            "type": "function",
+                            "function": {
+                                "name": "compare_profile_to_lab",
+                                "arguments": json.dumps({"lab_id": labs[0].id}),
+                            },
+                        }],
+                    }
+                }]
+            }
+        return {
+            "choices": [{
+                "message": {
+                    "content": json.dumps({
+                        "source_ids": [f"lab:{labs[0].id}", "lab:999999"],
+                        "answer": f"Phòng lab phù hợp nhất là [lab:{labs[0].id}] (bỏ qua [lab:999999]).",
+                    }, ensure_ascii=False)
+                }
+            }]
+        }
+
+    monkeypatch.setattr(ai.OpenAIProvider, "call", fake_call)
+
+    # Verify vector L2 normalization on truncated 256-dim embeddings.
+    normed = ai.OpenAIProvider().embed(["test"])[0]
+    assert normed[0] == pytest.approx(1.0)
+
+    # Student query triggers tool-calling agent + citation hydration.
+    student_reply = ai.answer_query(db, users[2], "Tìm lab NLP phù hợp với tôi PRIVATE_CHAT_MARKER")
+    assert student_reply["mode"] == "gemini"
+    assert student_reply["model"] == "gemini-3.5-flash-lite"
+    assert "[1]" in student_reply["answer"]
+    assert "999999" not in student_reply["answer"]
+    assert "Điểm xếp hạng hỗ trợ tham khảo" in student_reply["answer"]
+
+    # Lecturer query must never leak student PII, raw chat, or CV text to Gemini.
+    chat_turns["count"] = 0
+    captured_payloads.clear()
+    lecturer_reply = ai.answer_query(db, users[0], "React AI PRIVATE_CHAT_MARKER")
+    assert lecturer_reply["mode"] == "gemini"
+    sent = " ".join(body for _, body in captured_payloads)
+    for private_value in ("Visible Student", "visible@example.test", "PRIVATE_BIO_MARKER", "PRIVATE_CHAT_MARKER", "RAW_CV_MARKER"):
+        assert private_value not in sent
+    assert "ReactJS" in sent

@@ -37,6 +37,15 @@ class BodyLimitMiddleware:
 def initialize_database(*, public_demo: bool = False):
     is_postgres = engine.dialect.name == "postgresql"
     if is_postgres:
+        with engine.connect() as connection:
+            has_schema = connection.execute(text("SELECT to_regclass('public.document_blobs')")).scalar() is not None
+            has_users = (
+                connection.execute(text("SELECT 1 FROM users LIMIT 1")).scalar() is not None
+                if has_schema
+                else False
+            )
+        if has_schema and (not settings.seed_demo or has_users):
+            return
         with engine.begin() as connection:
             connection.execute(text("SELECT pg_advisory_xact_lock(72819402)"))
             connection.execute(text("CREATE EXTENSION IF NOT EXISTS vector"))

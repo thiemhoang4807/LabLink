@@ -115,6 +115,7 @@ export interface Source {
 export interface ChatReply {
   answer: string;
   mode: string;
+  model?: string | null;
   sources: Source[];
   filters?: Record<string, unknown>;
   warning?: string | null;

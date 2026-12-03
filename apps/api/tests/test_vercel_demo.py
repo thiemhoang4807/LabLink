@@ -254,3 +254,84 @@ with TestClient(module.app, base_url="https://testserver", headers={"X-Requested
         env=env,
         check=True,
     )
+
+
+def test_vercel_public_e2e_mode_allows_register_and_db_blob_documents(tmp_path):
+    repo_root = Path(__file__).resolve().parents[3]
+    db_file = (tmp_path / "vercel-e2e.db").as_posix()
+    script = """
+import importlib.util
+import io
+from pathlib import Path
+from fastapi.testclient import TestClient
+from pypdf import PdfWriter
+
+entrypoint = Path("apps/api/vercel_index.py").resolve()
+spec = importlib.util.spec_from_file_location("vercel_api_index_e2e", str(entrypoint))
+module = importlib.util.module_from_spec(spec)
+assert spec.loader is not None
+spec.loader.exec_module(module)
+
+buf = io.BytesIO()
+writer = PdfWriter()
+writer.add_blank_page(width=612, height=792)
+writer.write(buf)
+pdf_bytes = buf.getvalue()
+
+with TestClient(
+    module.app,
+    base_url="https://lablink-demo.vercel.app",
+    headers={"X-Requested-With": "LabLink", "Origin": "https://lablink-demo.vercel.app"},
+) as client:
+    reg = client.post(
+        "/api/auth/register",
+        json={
+            "name": "E2E Vercel Student",
+            "email": "e2e-vercel@example.test",
+            "password": "E2E-Password-2026!",
+            "role": "student",
+        },
+    )
+    assert reg.status_code == 201, reg.text
+
+    uploaded = client.post(
+        "/api/documents",
+        data={"kind": "cv"},
+        files={"file": ("Hồ sơ CV.pdf", pdf_bytes, "application/pdf")},
+    )
+    assert uploaded.status_code == 201, uploaded.text
+    doc_id = uploaded.json()["id"]
+
+    downloaded = client.get(f"/api/documents/{doc_id}/download")
+    assert downloaded.status_code == 200, downloaded.text
+    assert downloaded.content == pdf_bytes
+    assert downloaded.headers["content-disposition"].startswith("attachment;")
+
+    deleted = client.delete(f"/api/documents/{doc_id}")
+    assert deleted.status_code == 200, deleted.text
+    assert client.get(f"/api/documents/{doc_id}/download").status_code == 404
+
+    chat = client.post("/api/ai/chat", json={"message": "Tìm lab NLP Python"})
+    assert chat.status_code == 200, chat.text
+    assert chat.json()["mode"] in {"local", "local_fallback"}
+"""
+    env = os.environ.copy()
+    env.update(
+        {
+            "VERCEL": "1",
+            "VERCEL_PROJECT_PRODUCTION_URL": "lablink-demo.vercel.app",
+            "ENABLE_PUBLIC_E2E": "true",
+            "DATABASE_URL": f"sqlite:///{db_file}",
+            "STORAGE_DIR": str(tmp_path / "uploads"),
+            "APP_ENV": "development",
+            "SEED_DEMO": "true",
+            "COOKIE_SECURE": "true",
+            "AI_MODE": "gemini",
+        }
+    )
+    subprocess.run(
+        [sys.executable, "-c", script],
+        cwd=str(repo_root),
+        env=env,
+        check=True,
+    )

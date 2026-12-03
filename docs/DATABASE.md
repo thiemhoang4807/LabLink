@@ -16,6 +16,7 @@ erDiagram
   APPLICATIONS ||--o{ APPLICATION_EVENTS : records
   APPLICATIONS ||--o{ APPLICATION_DOCUMENTS : attaches
   DOCUMENTS ||--o{ APPLICATION_DOCUMENTS : referenced
+  DOCUMENTS ||--o| DOCUMENT_BLOBS : stores
   LABS ||--o{ RESEARCH_CHUNKS : indexes
   USERS ||--o{ RESEARCH_CHUNKS : indexes
 ```
@@ -139,7 +140,9 @@ Lịch sử tuyển chọn được ghi cùng transaction thay đổi đơn. Đ�
 | `extracted_text` | text | Trích xuất PDF local; CV có thể vào local RAG đúng phạm vi đơn; bảng điểm không index; không đưa văn bản tài liệu ra external AI |
 | `created_at` | timestamptz | Thời điểm upload |
 
-`application_documents` có khóa chính ghép `(application_id, document_id)`, hai FK tới đơn và file. Khi nộp đơn, API đính kèm các file đang có của sinh viên. Quan hệ giữ file đã nộp thay vì âm thầm lấy một CV mới tải lên cho hồ sơ cũ. Khi chính chủ xóa file, API xóa cả liên kết của các đơn trước; đây chưa phải kho snapshot bất biến. Rút đơn chặn quyền tải file của giảng viên qua đơn đó. Dữ liệu PDF nằm ở `STORAGE_DIR`; DB chỉ giữ metadata và văn bản trích xuất. Backup cần cả DB lẫn file.
+`application_documents` có khóa chính ghép `(application_id, document_id)`, hai FK tới đơn và file. Khi nộp đơn, API đính kèm các file đang có của sinh viên. Quan hệ giữ file đã nộp thay vì âm thầm lấy một CV mới tải lên cho hồ sơ cũ. Khi chính chủ xóa file, API xóa cả liên kết của các đơn trước; đây chưa phải kho snapshot bất biến. Rút đơn chặn quyền tải file của giảng viên qua đơn đó.
+
+`document_blobs` lưu cặp `(document_id PK/FK cascade, content bytea/blob)` để giữ nội dung PDF bền vững trong PostgreSQL trên môi trường serverless không có đĩa cục bộ ổn định; môi trường local/Docker vẫn có thể đọc từ `STORAGE_DIR` hoặc fallback sang `document_blobs`. Backup local cần cả DB lẫn `STORAGE_DIR`.
 
 Mô hình chưa có lifecycle retention tự động. Trước pilot thật phải xác định thời hạn giữ hồ sơ, xử lý yêu cầu xóa và tác động tới tài liệu đã gắn vào đơn, đồng thời bổ sung audit cho xóa/xuất dữ liệu.
 
