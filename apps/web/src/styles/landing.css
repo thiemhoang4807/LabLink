@@ -23,22 +23,6 @@
   color: var(--on-carbon);
 }
 
-.landing-header .brand-mark,
-.landing-dark-band .brand-mark {
-  background-color: var(--primary);
-  color: var(--on-primary);
-}
-
-.landing-header .brand-mark-secondary,
-.landing-dark-band .brand-mark-secondary {
-  opacity: 0.76;
-}
-
-.landing-header .brand-link-core,
-.landing-dark-band .brand-link-core {
-  stroke: var(--on-primary);
-}
-
 .landing-header .brand-wordmark,
 .landing-dark-band .brand-wordmark {
   color: var(--on-primary);
@@ -629,19 +613,6 @@
   background-image: var(--grad-forest);
   color: var(--on-carbon);
   border-top: 1px solid #1b2352;
-}
-
-.landing-footer .brand-mark {
-  background-color: var(--primary);
-  color: var(--on-primary);
-}
-
-.landing-footer .brand-mark-secondary {
-  opacity: 0.76;
-}
-
-.landing-footer .brand-link-core {
-  stroke: var(--on-primary);
 }
 
 .landing-footer .brand-wordmark {
