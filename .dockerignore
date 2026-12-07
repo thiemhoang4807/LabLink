@@ -7,7 +7,9 @@
 **/.ruff_cache
 **/.env
 **/.env.*
-!**/.env.example
+AGENTS.md
+agent.md
+docs/API.md
 **/data
 **/uploads
 **/*.db
@@ -18,4 +20,5 @@ coverage
 playwright-report
 test-results
 tmp
-tmp
+LabLink/
+*.mp4

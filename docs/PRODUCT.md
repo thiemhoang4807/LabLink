@@ -22,7 +22,7 @@ AI hỗ trợ đọc và tìm dữ liệu. Quyết định tuyển dụng luôn 
 
 ## Bám theo tài liệu cuộc thi
 
-Nguồn: PDF “Kế hoạch tổ chức Phát triển ứng dụng SEAPP 2026” do người dùng cung cấp. Các mốc dưới đây được trích từ tài liệu; cần xác nhận lại thông báo của ban tổ chức trước khi nộp.
+Các mốc dưới đây lấy từ tài liệu “Kế hoạch tổ chức Phát triển ứng dụng SEAPP 2026”. Đối chiếu thông báo của ban tổ chức trước khi nộp.
 
 - Nhóm 3 người phù hợp giới hạn 1–6 người; ứng dụng web nằm trong hình thức dự thi cho phép.
 - Nội dung khoa học/khả năng ứng dụng chiếm 60%, mức độ hoàn thiện 20%, trải nghiệm/giao diện 20% trong tiêu chí đánh giá sản phẩm.

@@ -18,7 +18,7 @@ Mục tiêu 5–7 phút: chứng minh một hồ sơ đi hết quy trình và gi
 | 0:00–0:40 | A | Nêu vấn đề: sinh viên khó tìm đúng hướng, giảng viên mất công lọc và theo dõi |
 | 0:40–2:10 | A | Đăng nhập sinh viên, xem hồ sơ/GPA/skills, tìm lab; giải thích điểm và phần thiếu, mở chi tiết và nộp đơn |
 | 2:10–3:40 | B | Đổi sang giảng viên, xem ứng viên và tài liệu đúng đơn, chuyển Submitted → Reviewing → Interview |
-| 3:40–4:50 | C | Hỏi ReactJS + GPA >3.2 + AI; chỉ vào điều kiện cứng và nguồn; chứng minh giảng viên không thấy ứng viên của lab khác |
+| 3:40–4:50 | C | Hỏi “Tìm ứng viên có kỹ năng Python và PyTorch, GPA >= 8.0”. Chỉ vào bộ lọc và nguồn trong phạm vi của giảng viên |
 | 4:50–5:40 | C | Mở công trình có nguồn, phân loại chủ đề; giải thích preview/confirm và giới hạn nguồn crawl |
 | 5:40–6:30 | B/A | Chấp nhận ứng viên; quay về sinh viên xem trạng thái, trình bày kết quả đánh giá đã có và kế hoạch pilot |
 

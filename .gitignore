@@ -1,10 +1,14 @@
 # Local environments and private configuration
 .env
 .env.*
-!.env.example
 .vercel/
 .venv/
 venv/
+
+# Maintainer documentation kept in the local checkout
+/AGENTS.md
+/agent.md
+/docs/API.md
 
 # Python
 __pycache__/
@@ -22,6 +26,10 @@ playwright-report/
 test-results/
 tmp/
 *.tsbuildinfo
+
+# Demo recordings and nested checkout at the repository root
+/*.mp4
+/LabLink/
 
 # Runtime data can contain personal student information
 *.db

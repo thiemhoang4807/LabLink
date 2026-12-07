@@ -43,7 +43,7 @@ Dùng một bảng tài khoản/hồ sơ cho hai vai trò để tránh join khô
 | `consent_ai` | boolean | Mặc định false; đồng ý sử dụng các trường có cấu trúc trong chế độ AI ngoài |
 | `created_at` | timestamptz | Thời điểm tạo |
 
-GPA hiện là số thực cho demo. Nếu tích hợp học vụ cần độ chính xác/chính sách làm tròn, chuyển sang `NUMERIC(3,2)` và ghi `gpa_scale`/`verified_at`; không tự suy luận thang 4 từ bảng điểm thang 10.
+GPA hiện là số thực trên thang 10. Khi tích hợp học vụ, có thể dùng `NUMERIC(4,2)` để lưu đến 10,00 và ghi thêm thang điểm gốc cùng thời điểm xác minh.
 
 ## `sessions`
 
@@ -169,7 +169,7 @@ Embedding 256 chiều của hai provider khác nhau không cùng hệ tọa đ�
 
 - Role của người sở hữu lab/nộp đơn; phạm vi xem file/đơn và quyền giảng viên.
 - Danh sách tag tối đa 30, mỗi mục 1–80 ký tự, loại trùng không phân biệt hoa thường.
-- `min_gpa` 0–4, URL hợp lệ, thời gian năm công trình.
+- `min_gpa` nằm trong khoảng 0–10. API cũng kiểm tra URL và năm xuất bản của công trình.
 - Bước chuyển trạng thái, lab đang mở, đủ GPA và chưa đầy capacity.
 - Consent và phạm vi dữ liệu trước khi đưa vào retrieval/provider AI.
 

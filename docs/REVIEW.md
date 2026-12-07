@@ -1,6 +1,6 @@
 # Rà soát chức năng LabLink
 
-Ngày rà soát/cập nhật: **16/10/2026**. Đối chiếu mã nguồn với ý tưởng ban đầu và ghi lại cả lỗi đã sửa trong nhánh này lẫn phần sản phẩm còn thiếu.
+Bản ghi rà soát ngày **16/10/2026**, đối chiếu mã nguồn tại thời điểm đó với ý tưởng ban đầu. [Hướng dẫn kiểm chứng phiên bản hiện tại](VALIDATION.md)
 
 ## Kết luận
 

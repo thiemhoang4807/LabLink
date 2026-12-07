@@ -47,7 +47,7 @@ Repository đã có sẵn [`vercel.json`](../vercel.json) (dùng mô hình Verce
 2. Kết nối **Storage → Neon Serverless Postgres** (`DATABASE_URL` / `POSTGRES_URL` có hỗ trợ `pgvector`) để lưu bền vững tài khoản, đơn ứng tuyển, session và `document_blobs` (PDF CV/bảng điểm).
 3. Đặt biến môi trường `ENABLE_PUBLIC_E2E=true` trên Vercel khi muốn bật đầy đủ luồng E2E công khai (đăng ký tài khoản mới, upload/tải PDF CV và bảng điểm); khi `ENABLE_PUBLIC_E2E` không bật, API giữ chế độ hạn chế tắt `/api/auth/register` và `/api/documents`.
 4. Để bật Gemini trên Vercel, đặt `AI_MODE=gemini` và `GEMINI_API_KEY` cho backend. Với bản demo hạn chế, giữ `ENABLE_PUBLIC_E2E=false` để tắt đăng ký và CV/bảng điểm. Người dùng bật đồng ý AI ở Hồ sơ. Mặc định dùng `gemini-3.5-flash-lite` và `gemini-embedding-001`. Khi Gemini không khả dụng, trợ lý trả lời bằng chế độ nội bộ.
-5. Kiểm thử E2E trên URL công khai: `E2E_BASE_URL=https://lablink-demo.vercel.app npm run test:e2e`.
+5. Kiểm tra trang chủ, đăng nhập demo và `/api/health` sau khi triển khai. Dùng E2E từ xa trên deployment thử nghiệm riêng bật `ENABLE_PUBLIC_E2E=true`. Runner tạo tài khoản, lab, tệp và đơn thử trên database đích. [Cách chạy E2E](VALIDATION.md#kiểm-thử-trình-duyệt)
 
 Entrypoint Vercel dùng `create_vercel_demo`, mặc định `AI_MODE=local`, bật `COOKIE_SECURE=true` và gắn `X-Robots-Tag: noindex, nofollow`. Chế độ `openai` cần `ENABLE_PUBLIC_E2E=true`. Nếu chưa nối Postgres, API dùng SQLite tạm tại `/tmp/lablink-vercel-demo.db`.
 
@@ -64,14 +64,14 @@ Backup PostgreSQL nên dùng `pg_dump` định kỳ bởi công cụ vận hành
 | Triệu chứng | Kiểm tra và xử lý |
 |---|---|
 | `npm run dev` báo chưa có `.venv` | Tạo đúng `.venv` tại gốc theo README; cài requirements bằng Python trong môi trường đó |
-| Vite không khởi động | Node >=22.12; `npm install`; kiểm tra cổng 5173 |
+| Vite không khởi động | Kiểm tra Node.js từ 22.12, chạy `npm ci` và kiểm tra cổng 5173 |
 | API không khởi động | Cài requirements, kiểm tra cổng 8000 và URL DB; xem traceback terminal |
 | Đăng nhập 403 | Header `X-Requested-With: LabLink`; origin có trong allowlist; gọi cùng host đã mở frontend |
 | Đăng nhập được nhưng request sau 401 | Client cần `credentials: include`; không trộn localhost/127.0.0.1; cookie Secure chỉ dùng với HTTPS |
 | Upload lỗi | File PDF thật, <=5 MiB/40 trang, không mã hóa; không vượt 10 tệp; multipart có boundary đúng |
 | Không nộp được hồ sơ | Kiểm tra GPA, lab mở, capacity, đơn active hiện có và thư ngỏ >=20 ký tự |
 | Crawler từ chối | Host HTTPS thuộc allowlist, DNS IP public, robots cho phép; dùng nhập thủ công nếu nguồn không cho đọc |
-| AI trả local dù bật openai | Kiểm tra khóa, consent của người hỏi/ứng viên, cấu hình model/network; fallback local là hành vi có chủ đích |
+| Trợ lý trả lời bằng chế độ nội bộ khi đã bật AI bên ngoài | Kiểm tra khóa, model, kết nối và quyền đồng ý. Tìm ứng viên cần sự đồng ý của người hỏi và các sinh viên trong phạm vi truy xuất |
 | Schema cũ thiếu cột | `create_all()` không migration bảng cũ; tạo migration. Chỉ với dữ liệu demo có thể tạo database mới sau khi chủ động lưu lại dữ liệu cần giữ |
 | Compose api unhealthy | `docker compose logs api db`; chờ DB sẵn sàng, kiểm tra mật khẩu và extension vector |
 

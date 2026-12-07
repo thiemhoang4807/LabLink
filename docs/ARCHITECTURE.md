@@ -36,7 +36,7 @@ Quyền được áp dụng trước khi truy xuất/xếp hạng. Không lấy 
 
 ## Luồng sinh viên nộp hồ sơ
 
-1. Sinh viên đăng nhập và khai báo GPA trên thang 4, kỹ năng, định hướng; việc gõ GPA không xác minh tính xác thực bảng điểm.
+1. Sinh viên đăng nhập và khai báo GPA trên thang 10, kỹ năng và định hướng. GPA ở bước này do sinh viên tự khai.
 2. Upload CV/bảng điểm PDF. API kiểm tra loại, nội dung/kích thước và đặt tên storage riêng. PDF gốc được giữ riêng, không lộ thành thư mục static.
 3. Chọn lab đang mở, viết thư ngỏ, nộp đơn. Hệ thống ràng buộc một đơn active trên cặp sinh viên–lab.
 4. Liên kết file tại thời điểm nộp vào `application_documents` để giảng viên xem đúng những tệp đã nộp; upload mới không tự thay nội dung đơn cũ.
@@ -78,7 +78,7 @@ Matching kết hợp các tín hiệu minh bạch như kỹ năng, chủ đề v
 
 Mẫu số là số chủ đề/kỹ năng lab, tối thiểu 1; `đạt GPA` bằng 0 hoặc 1. Đây là trọng số heuristic để minh họa, cần hiệu chỉnh bằng nhãn chuyên gia/người dùng. Gợi ý vẫn có thể hiển thị lab chưa đạt GPA kèm gap; API nộp đơn mới thực thi điều kiện tối thiểu. Điểm chatbot dùng tín hiệu retrieval riêng, không đồng nghĩa điểm matching này.
 
-Câu “ReactJS, GPA > 3.2” được tách thành điều kiện định lượng và kỹ năng. `>` khác `>=`; các kỹ năng được yêu cầu đồng thời phải thỏa cùng lúc. Bộ lọc cứng hoạt động trước điểm tương đồng. Phần ngôn ngữ tự nhiên có phạm vi nhận diện hữu hạn; giao diện bộ lọc cấu trúc vẫn là công cụ kiểm tra/chỉnh lại ý định.
+Câu “Python, PyTorch, GPA >= 8.0” được tách thành điều kiện định lượng và điều kiện kỹ năng. Bộ lọc cứng hoạt động trước khi xếp hạng theo điểm tương đồng. Giao diện hiển thị các điều kiện đã nhận diện để người dùng kiểm tra lại câu hỏi.
 
 ### Tích hợp tùy chọn
 
@@ -86,7 +86,7 @@ Trợ lý nhận diện lời chào, lời cảm ơn và một số câu hỏi k
 
 Tra cứu theo tên hoặc tên viết tắt của lab và đếm danh mục dùng dữ liệu công khai hiện tại trong PostgreSQL/SQLite, gồm cả lab đang đóng tuyển. Chi tiết công trình có nguồn tương ứng với bản ghi đã lưu. Tìm lab để ứng tuyển vẫn lọc theo trạng thái tuyển, còn tìm ứng viên dùng phạm vi hồ sơ của giảng viên.
 
-Với `AI_MODE=gemini` (Free Tier qua OpenAI-compatible endpoint, mặc định `gemini-3.5-flash-lite` + `gemini-embedding-001`) hoặc `AI_MODE=openai`, có khóa hợp lệ và consent phù hợp, API có thể tạo embedding 256 chiều, gọi các tool đọc nội bộ có kiểm quyền (`compare_profile_to_lab`, `get_lab_publications`, `search_relaxed_candidates`) và tổng hợp câu trả lời tiếng Việt có trích dẫn nguồn chỉ từ các ID đã được phép xem. Kết quả trình bày cuối cùng dựng từ dữ liệu đã có trong database; ID lạ không trở thành kết quả. Khi dịch vụ ngoài lỗi, chạm giới hạn Free Tier hoặc điều kiện không đủ, hệ thống trở về baseline local và thể hiện mode thực tế.
+Khi dùng `AI_MODE=gemini` hoặc `AI_MODE=openai` với khóa hợp lệ và sự đồng ý cần thiết, API có thể tạo embedding 256 chiều, gọi công cụ đọc nội bộ có kiểm tra quyền và tổng hợp câu trả lời tiếng Việt từ các nguồn được phép xem. Gemini sử dụng API tương thích OpenAI với hai model mặc định `gemini-3.5-flash-lite` và `gemini-embedding-001`. Khi thiếu điều kiện hoặc dịch vụ ngoài lỗi, hệ thống trả kết quả từ dữ liệu nội bộ và hiển thị chế độ thực tế.
 
 Đối với dữ liệu ứng viên, chỉ gửi GPA, danh sách kỹ năng và định hướng được khai báo. Nội dung lab/công trình công khai có thể gửi gồm tên lab, mô tả, chủ đề và bài báo. Phía query chỉ gửi bộ lọc có cấu trúc và, với câu tìm lab chung, kỹ năng/định hướng sinh viên để xếp hạng. Không gửi tên/email/bio cá nhân, câu hỏi nguyên văn, mật khẩu, session, CV/bảng điểm gốc hoặc văn bản trích từ chúng. Consent của người hỏi không thay thế consent của các sinh viên có dữ liệu trong truy xuất. Bật biến môi trường không tự tạo consent.
 
@@ -133,7 +133,7 @@ Không tìm kiếm vector chéo quyền truy cập. Session được lưu dạng
 - Web responsive, chưa có app native, push notification hoặc SSO.
 - File local, chưa có object storage hoặc quét mã độc production; thử nghiệm chỉ dùng PDF giả lập.
 - Parser PDF chạy tiến trình riêng, timeout 8 giây, tối đa 40 trang và 50.000 ký tự trích xuất; Linux bổ sung giới hạn bộ nhớ. Giới hạn này giảm rủi ro tài nguyên, không thay thế quét mã độc.
-- GPA tự khai trên thang 4, chưa tích hợp hệ thống đào tạo hoặc OCR đối chiếu.
+- GPA tự khai trên thang 10. Xác minh qua hệ thống đào tạo và OCR thuộc phạm vi nâng cấp.
 - Không có hệ thống migration lịch sử hoàn chỉnh; `create_all()` phù hợp khởi tạo demo, không nâng cấp schema đang chạy.
 - AI không bảo đảm đánh giá năng lực và không được dùng như cơ chế tự động loại hồ sơ. Phải thực nghiệm và báo cáo baseline rõ ràng.
 

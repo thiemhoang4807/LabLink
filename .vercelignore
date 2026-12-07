@@ -4,7 +4,10 @@ venv
 node_modules
 apps/web/node_modules
 apps/web/dist
-tmp
+/LabLink/
+/*.mp4
+/AGENTS.md
+/agent.md
 docs
 scripts
 apps/api/data
@@ -20,4 +23,3 @@ apps/api/tests
 *.log
 .env
 .env.*
-!.env.example
