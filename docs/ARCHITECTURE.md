@@ -82,6 +82,10 @@ Câu “ReactJS, GPA > 3.2” được tách thành điều kiện định lư�
 
 ### Tích hợp tùy chọn
 
+Trợ lý nhận diện lời chào, lời cảm ơn và một số câu hỏi kiến thức phổ biến trước khi truy xuất. Máy chủ chuyển những ý định này thành tác vụ định sẵn để nhà cung cấp diễn đạt câu trả lời khi người hỏi đã bật đồng ý. Nội dung chat và lịch sử không nằm trong payload. Khi ý định chưa được hỗ trợ, trợ lý mời người dùng làm rõ hoặc chuyển sang một câu hỏi về nghiên cứu.
+
+Tra cứu theo tên hoặc tên viết tắt của lab và đếm danh mục dùng dữ liệu công khai hiện tại trong PostgreSQL/SQLite, gồm cả lab đang đóng tuyển. Chi tiết công trình có nguồn tương ứng với bản ghi đã lưu. Tìm lab để ứng tuyển vẫn lọc theo trạng thái tuyển, còn tìm ứng viên dùng phạm vi hồ sơ của giảng viên.
+
 Với `AI_MODE=gemini` (Free Tier qua OpenAI-compatible endpoint, mặc định `gemini-3.5-flash-lite` + `gemini-embedding-001`) hoặc `AI_MODE=openai`, có khóa hợp lệ và consent phù hợp, API có thể tạo embedding 256 chiều, gọi các tool đọc nội bộ có kiểm quyền (`compare_profile_to_lab`, `get_lab_publications`, `search_relaxed_candidates`) và tổng hợp câu trả lời tiếng Việt có trích dẫn nguồn chỉ từ các ID đã được phép xem. Kết quả trình bày cuối cùng dựng từ dữ liệu đã có trong database; ID lạ không trở thành kết quả. Khi dịch vụ ngoài lỗi, chạm giới hạn Free Tier hoặc điều kiện không đủ, hệ thống trở về baseline local và thể hiện mode thực tế.
 
 Đối với dữ liệu ứng viên, chỉ gửi GPA, danh sách kỹ năng và định hướng được khai báo. Nội dung lab/công trình công khai có thể gửi gồm tên lab, mô tả, chủ đề và bài báo. Phía query chỉ gửi bộ lọc có cấu trúc và, với câu tìm lab chung, kỹ năng/định hướng sinh viên để xếp hạng. Không gửi tên/email/bio cá nhân, câu hỏi nguyên văn, mật khẩu, session, CV/bảng điểm gốc hoặc văn bản trích từ chúng. Consent của người hỏi không thay thế consent của các sinh viên có dữ liệu trong truy xuất. Bật biến môi trường không tự tạo consent.

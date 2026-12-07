@@ -153,7 +153,7 @@ export function Assistant() {
       }
     }
 
-    return list.slice(0, 3);
+    return [...list.slice(0, 3), { q: "RAG là gì?", meta: "Giải thích khái niệm" }];
   }, [lecturer, labs, matches, applications.length, user]);
 
   const nowTime = () =>
@@ -164,10 +164,6 @@ export function Assistant() {
 
   const send = async (text: string) => {
     if (!text.trim() || busy) return;
-    const query =
-      gpaFilter && !text.includes("GPA")
-        ? `${text} (Ưu tiên lọc GPA >= 8.0)`
-        : text;
     setInput("");
     setMessages((m) => [
       ...m,
@@ -177,7 +173,7 @@ export function Assistant() {
     try {
       const reply = await api<ChatReply>(
         "/ai/chat",
-        json("POST", { message: query }),
+        json("POST", { message: text.trim(), ...(gpaFilter ? { minimum_gpa: 8 } : {}) }),
       );
       setMessages((m) => [
         ...m,
@@ -486,7 +482,11 @@ export function Assistant() {
                                     ? `AI ngoài${m.reply.model ? ` · ${m.reply.model}` : ""}`
                                     : m.reply.mode === "local_fallback"
                                       ? "Dự phòng nội bộ (local)"
-                                      : "Truy xuất nội bộ (local)"}
+                                      : m.reply.kind === "catalog"
+                                        ? "Danh mục LabLink"
+                                        : m.reply.kind === "conversation"
+                                          ? "Hội thoại nội bộ"
+                                          : "Truy xuất nội bộ (local)"}
                             </span>
                           )}
                           <button
@@ -518,7 +518,7 @@ export function Assistant() {
             {busy && (
               <div className="chat-thinking" role="status">
                 <LoaderCircle className="spin" size={15} aria-hidden="true" />
-                <span>Đang đối chiếu dữ liệu phòng lab UIT…</span>
+                <span>Đang soạn câu trả lời…</span>
               </div>
             )}
             <div ref={bottom} />
@@ -538,7 +538,7 @@ export function Assistant() {
                 value={input}
                 maxLength={2000}
                 onChange={(e) => setInput(e.target.value)}
-                placeholder="Đặt câu hỏi về phòng lab, giảng viên, kỹ năng hoặc đề tài nghiên cứu…"
+                placeholder="Thử “Xin chào”, “RAG là gì?” hoặc hỏi về một phòng lab…"
                 onKeyDown={(e) => {
                   if (e.key === "Enter" && !e.shiftKey) {
                     e.preventDefault();
@@ -557,6 +557,7 @@ export function Assistant() {
                   <button
                     type="button"
                     className={`composer-chip-btn ${gpaFilter ? "active" : ""}`}
+                    aria-pressed={gpaFilter}
                     onClick={() => setGpaFilter(!gpaFilter)}
                   >
                     <SlidersHorizontal size={13} aria-hidden="true" />

@@ -70,6 +70,18 @@ module = importlib.util.module_from_spec(spec)
 assert spec.loader is not None
 spec.loader.exec_module(module)
 
+from app.catalogue import demo_owner_email
+from app.services.intelligence import OpenAIProvider
+
+provider_calls = []
+
+def fake_gemini(_provider, endpoint, payload):
+    assert endpoint == "/chat/completions"
+    provider_calls.append(payload)
+    return {"choices": [{"message": {"content": "Xin chào từ Gemini!"}}]}
+
+OpenAIProvider.call = fake_gemini
+
 with TestClient(module.app, base_url="https://testserver", headers={"X-Requested-With": "LabLink"}) as client:
     health = client.get("/api/health")
     assert health.status_code == 200, health.text
@@ -123,6 +135,33 @@ with TestClient(module.app, base_url="https://testserver", headers={"X-Requested
 
     docs_res = client.get("/api/documents")
     assert docs_res.status_code == 403
+
+    def chat(message):
+        result = client.post("/api/ai/chat", json={"message": message})
+        assert result.status_code == 200, result.text
+        return result.json()
+
+    assert chat("Xin chào")["mode"] == "local"
+    assert not provider_calls
+    consent = client.patch("/api/profile", json={"consent_ai": True})
+    assert consent.status_code == 200, consent.text
+    assert chat("Xin chào")["mode"] == "gemini"
+    assert len(provider_calls) == 1
+    catalog = chat("Giới thiệu NLP@UIT")
+    assert catalog["kind"] == "catalog"
+    assert "NLP@UIT" in catalog["sources"][0]["title"]
+    assert len(provider_calls) == 1
+
+    assert client.post("/api/auth/logout").status_code == 200
+    lecturer = client.post("/api/auth/login", json={
+        "email": demo_owner_email("nlpuit"), "password": "Demo@2026!",
+    })
+    assert lecturer.status_code == 200, lecturer.text
+    matches = chat("Tìm ứng viên có kỹ năng Python, PyTorch và GPA >= 8.0 phù hợp với The UIT Natural Language Processing Group (NLP@UIT)")
+    assert matches["kind"] == "retrieval"
+    assert matches["sources"]
+    assert all(source["type"] == "student" for source in matches["sources"])
+    assert len(provider_calls) == 1
 """
     env = os.environ.copy()
     env.update(
@@ -134,7 +173,8 @@ with TestClient(module.app, base_url="https://testserver", headers={"X-Requested
             "APP_ENV": "development",
             "SEED_DEMO": "true",
             "COOKIE_SECURE": "true",
-            "AI_MODE": "local",
+            "AI_MODE": "gemini",
+            "ENABLE_PUBLIC_E2E": "false",
         }
     )
     env.pop("FRONTEND_ORIGINS", None)

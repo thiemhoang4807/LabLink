@@ -34,12 +34,14 @@ class DemoWebFiles(StaticFiles):
 
 
 def _validate_public_demo_settings(
-    *, require_sqlite: bool, require_origins: bool = True
+    *, require_sqlite: bool, require_origins: bool = True, allow_gemini: bool = False
 ) -> None:
     ai_mode = os.environ.get("AI_MODE", "local").strip().lower()
     allowed_ai_modes = (
         {"local", "gemini", "openai"} if settings.enable_public_e2e else {"local"}
     )
+    if allow_gemini:
+        allowed_ai_modes.add("gemini")
     if (
         settings.app_env != "development"
         or not settings.seed_demo
@@ -98,7 +100,7 @@ def create_hosted_demo() -> FastAPI:
 
 
 def create_vercel_demo() -> FastAPI:
-    _validate_public_demo_settings(require_sqlite=False, require_origins=False)
+    _validate_public_demo_settings(require_sqlite=False, require_origins=False, allow_gemini=True)
     return apply_public_demo_restrictions(
         create_app(public_demo=True),
         restrict_routes=not settings.enable_public_e2e,

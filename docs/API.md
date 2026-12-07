@@ -45,12 +45,14 @@ Lỗi có trường `detail`; lỗi Pydantic có thể là danh sách vị trí/
 | PATCH | `/api/applications/{id}/status` | Giảng viên chuyển bước; sinh viên rút đơn của mình |
 | GET | `/api/dashboard` | Thống kê đúng phạm vi tài khoản |
 | GET | `/api/ai/matches` | Sinh viên nhận gợi ý lab mở và lý do |
-| POST | `/api/ai/chat` | Người đăng nhập hỏi tìm lab/ứng viên theo quyền |
+| POST | `/api/ai/chat` | Người đăng nhập trò chuyện, tra danh mục lab hoặc tìm lab/ứng viên theo quyền |
 | POST | `/api/ai/classify` | Phân loại chủ đề/keyword theo từ điển local |
 | POST | `/api/ai/import` | Chủ lab xem trước trang công khai được phép |
 | POST | `/api/ai/import/confirm` | Chủ lab xác nhận công trình từ preview để lưu |
 
 API list trả array trực tiếp. Không truyền `limit` thì trả toàn bộ kết quả đã lọc để giữ tương thích client hiện tại; khi truyền `limit`, dùng `offset` để lấy trang tiếp theo. Đây là phân trang offset, chưa phải cursor pagination.
+
+Gửi `message` và tùy chọn `minimum_gpa` trong khoảng 0–10 đến `/api/ai/chat`. Trường GPA chỉ áp dụng cho truy xuất khi câu hỏi chưa nêu điều kiện GPA. `kind` nhận một trong ba giá trị `conversation`, `catalog` hoặc `retrieval`. `mode` cho biết cách tạo câu trả lời. Câu hỏi ngoài phạm vi đã nhận diện nhận phản hồi hướng dẫn trong LabLink.
 
 ## Ví dụ PowerShell
 

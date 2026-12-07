@@ -114,6 +114,7 @@ export interface Source {
 
 export interface ChatReply {
   answer: string;
+  kind?: "conversation" | "catalog" | "retrieval";
   mode: string;
   model?: string | null;
   sources: Source[];
