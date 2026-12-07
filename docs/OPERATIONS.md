@@ -46,10 +46,10 @@ Repository đã có sẵn [`vercel.json`](../vercel.json) (dùng mô hình Verce
 1. Đăng nhập Vercel bằng GitHub và chọn **Add New… → Project → Import** repository LabLink (giữ nguyên cài đặt tự nhận diện từ `vercel.json`) rồi bấm **Deploy**.
 2. Kết nối **Storage → Neon Serverless Postgres** (`DATABASE_URL` / `POSTGRES_URL` có hỗ trợ `pgvector`) để lưu bền vững tài khoản, đơn ứng tuyển, session và `document_blobs` (PDF CV/bảng điểm).
 3. Đặt biến môi trường `ENABLE_PUBLIC_E2E=true` trên Vercel khi muốn bật đầy đủ luồng E2E công khai (đăng ký tài khoản mới, upload/tải PDF CV và bảng điểm); khi `ENABLE_PUBLIC_E2E` không bật, API giữ chế độ hạn chế tắt `/api/auth/register` và `/api/documents`.
-4. (Tùy chọn Free Tier Gemini Agent/RAG) Khi bật `ENABLE_PUBLIC_E2E=true`, có thể đặt `AI_MODE=gemini` và `GEMINI_API_KEY` (mặc định dùng `gemini-3.5-flash-lite` + `gemini-embedding-001` qua OpenAI-compatible endpoint của Gemini; nếu thiếu key hoặc chạm giới hạn Free Tier sẽ tự fallback về `local`).
+4. Để bật Gemini trên Vercel, đặt `AI_MODE=gemini` và `GEMINI_API_KEY` cho backend. Với bản demo hạn chế, giữ `ENABLE_PUBLIC_E2E=false` để tắt đăng ký và CV/bảng điểm. Người dùng bật đồng ý AI ở Hồ sơ. Mặc định dùng `gemini-3.5-flash-lite` và `gemini-embedding-001`. Khi Gemini không khả dụng, trợ lý trả lời bằng chế độ nội bộ.
 5. Kiểm thử E2E trên URL công khai: `E2E_BASE_URL=https://lablink-demo.vercel.app npm run test:e2e`.
 
-Lưu ý: Entrypoint Vercel dùng `create_vercel_demo`, mặc định `AI_MODE=local` (chỉ bật `gemini`/`openai` khi `ENABLE_PUBLIC_E2E=true`), bật `COOKIE_SECURE=true`, gắn `X-Robots-Tag: noindex, nofollow`, và chỉ dùng cho tài khoản và dữ liệu giả lập. Nếu chưa nối Postgres, API fallback sang SQLite tạm tại `/tmp/lablink-vercel-demo.db` (chỉ phù hợp demo ngắn hạn).
+Entrypoint Vercel dùng `create_vercel_demo`, mặc định `AI_MODE=local`, bật `COOKIE_SECURE=true` và gắn `X-Robots-Tag: noindex, nofollow`. Chế độ `openai` cần `ENABLE_PUBLIC_E2E=true`. Nếu chưa nối Postgres, API dùng SQLite tạm tại `/tmp/lablink-vercel-demo.db`.
 
 ## Backup dữ liệu local
 

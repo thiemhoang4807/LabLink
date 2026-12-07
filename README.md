@@ -111,14 +111,17 @@ API đọc biến môi trường và `apps/api/.env`. Thông thường không c�
 | `SESSION_HOURS` | `24`; session được lưu phía máy chủ |
 | `SEED_DEMO` | Bật mặc định chỉ khi development; tắt trên môi trường thật |
 | `FRONTEND_ORIGINS` | Các origin frontend phân cách bởi dấu phẩy |
-| `AI_MODE` | `local` mặc định; `openai` bật tích hợp tùy chọn |
+| `AI_MODE` | `local` mặc định. Dùng `gemini` hoặc `openai` để bật nhà cung cấp tùy chọn |
+| `GEMINI_API_KEY` | Khóa Gemini chỉ cấu hình ở backend khi dùng `AI_MODE=gemini` |
 | `OPENAI_API_KEY` | Khóa riêng, không đưa vào frontend hoặc Git |
 | `OPENAI_BASE_URL` | `https://api.openai.com/v1` |
 | `EMBEDDING_MODEL` | `text-embedding-3-small`, vector 256 chiều |
 | `CHAT_MODEL` | `gpt-4.1-mini`, dùng trong chế độ tùy chọn |
 | `CRAWL_ALLOWED_HOSTS` | `uit.edu.vn` và subdomain; mở rộng có chủ đích |
 
-Chế độ local không gọi dịch vụ AI ngoài. Bật `AI_MODE=openai` chưa đủ để gửi dữ liệu: API kiểm tra `consent_ai` của người yêu cầu và các hồ sơ sinh viên liên quan; nếu không đủ điều kiện sẽ dùng baseline local. Dữ liệu ứng viên ra ngoài chỉ gồm GPA, kỹ năng, chủ đề; ngữ cảnh câu hỏi chỉ gồm bộ lọc đã trích xuất và kỹ năng/định hướng của sinh viên khi cần. Không gửi tên, email, bio, câu hỏi nguyên văn, CV/bảng điểm hoặc văn bản trích từ chúng. Nội dung lab/công trình công khai có thể được gửi. Xem chi tiết ở [docs/ARCHITECTURE.md](./docs/ARCHITECTURE.md).
+Trợ lý đáp lời chào, giải thích các khái niệm phổ biến và tra cứu thông tin lab từ danh mục hiện tại, kể cả lab đã đóng tuyển. Gợi ý ứng tuyển sử dụng các lab đang tuyển. Để bật Gemini, đặt `AI_MODE=gemini` và `GEMINI_API_KEY` ở backend, sau đó bật đồng ý sử dụng AI bên ngoài tại Hồ sơ. Chế độ local vẫn trả lời khi thiếu khóa, chưa có đồng ý hoặc dịch vụ ngoài lỗi.
+
+Hội thoại chỉ gửi tác vụ có sẵn ở máy chủ. Truy xuất có thể gửi bộ lọc chuẩn hóa, dữ liệu lab/công trình công khai và GPA, kỹ năng, chủ đề của hồ sơ có consent phù hợp. Tên, email, bio cá nhân, nội dung chat nguyên văn, CV và bảng điểm được giữ trong LabLink. [Chi tiết kiến trúc](./docs/ARCHITECTURE.md)
 
 ## Kiểm tra trước khi tích hợp
 

@@ -9,6 +9,7 @@ from sqlalchemy.pool import StaticPool
 from app.database import Base
 from app.models import Application, ApplicationDocument, Document, Lab, Publication, ResearchChunk, User
 from app.services import intelligence as ai
+from app.services.research_chat import reply_to_chat
 
 
 @pytest.mark.parametrize("query,operator,threshold", [
@@ -159,6 +160,94 @@ def test_lab_research_answer_quotes_a_persisted_publication_source(dataset):
     assert source["url"] == "https://uit.edu.vn/research-demo"
 
 
+@pytest.mark.parametrize("question", ["Xin chào 👋", "Cảm ơn bạn!", "Chào bạn, RAG là gì?", "Kể một chuyện cười"])
+def test_conversation_sends_only_server_authored_tasks(dataset, monkeypatch, question):
+    db, users, _ = dataset
+    monkeypatch.setenv("AI_MODE", "gemini")
+    monkeypatch.setenv("GEMINI_API_KEY", "test-key")
+    monkeypatch.delenv("OPENAI_BASE_URL", raising=False)
+    payloads = []
+
+    def provider_call(provider, endpoint, payload):
+        assert provider.base == ai.GEMINI_OPENAI_BASE
+        assert endpoint == "/chat/completions"
+        payloads.append(payload)
+        return {"choices": [{"message": {"content": "Mình có thể giúp gì cho bạn?"}}]}
+
+    monkeypatch.setattr(ai.OpenAIProvider, "call", provider_call)
+    result = reply_to_chat(db, users[0], question, minimum_gpa=8)
+    assert result["kind"] == "conversation"
+    assert result["mode"] == "gemini"
+    assert result["answer"] == "Mình có thể giúp gì cho bạn?"
+    assert result["sources"] == []
+    assert len(payloads) == 1
+    wire_text = json.dumps(payloads[0], ensure_ascii=False)
+    assert question not in wire_text
+    assert users[0].email not in wire_text
+    assert "candidates" not in payloads[0]
+    assert not db.scalars(select(ResearchChunk)).all()
+
+
+def test_conversation_handles_no_consent_failed_provider_and_unknown_topics(dataset, monkeypatch):
+    db, users, _ = dataset
+    monkeypatch.setenv("AI_MODE", "gemini")
+    calls = []
+
+    def unavailable(*args):
+        calls.append(args)
+        raise ai.ProviderError("Provider unavailable")
+
+    monkeypatch.setattr(ai.OpenAIProvider, "call", unavailable)
+    assert reply_to_chat(db, users[2], "Xin chào")["mode"] == "local"
+    unknown = reply_to_chat(db, users[0], "Ai là tổng thống?")
+    assert unknown["kind"] == "conversation"
+    assert unknown["answer"]
+    assert unknown["sources"] == []
+    assert not calls
+    result = reply_to_chat(db, users[0], "NLP là gì?")
+    assert result["mode"] == "local_fallback"
+    assert "dịch máy" in result["answer"]
+    assert len(calls) == 1
+
+
+def test_chat_catalog_includes_closed_labs_and_real_publications(dataset, monkeypatch):
+    db, users, labs = dataset
+    labs[1].name = "AI Lab (AIL@UIT)"
+    labs[1].is_open = False
+    db.add(Publication(lab_id=labs[1].id, title="Catalogue paper", url="https://uit.edu.vn/catalogue", year=2025))
+    db.commit()
+    monkeypatch.setenv("AI_MODE", "gemini")
+
+    def forbidden(*args):
+        pytest.fail("A direct catalogue lookup must use stored sources")
+
+    monkeypatch.setattr(ai.OpenAIProvider, "call", forbidden)
+    for actor in (users[0], users[2]):
+        result = reply_to_chat(db, actor, "AIL@UIT có bài báo nào?")
+        assert result["kind"] == "catalog"
+        assert "Hiện chưa tuyển" in result["answer"]
+        assert "Catalogue paper (2025)" in result["answer"]
+        assert [source["id"] for source in result["sources"]][:1] == [f"lab:{labs[1].id}"]
+        assert result["sources"][1]["url"] == "https://uit.edu.vn/catalogue"
+    assert "2 phòng lab" in reply_to_chat(db, users[2], "LabLink có bao nhiêu phòng lab?")["answer"]
+    assert "1 phòng lab" in reply_to_chat(db, users[2], "Có bao nhiêu lab đang tuyển?")["answer"]
+    assert "1 phòng lab trong danh mục khớp tiêu chí" in reply_to_chat(db, users[2], "Có bao nhiêu lab nghiên cứu NLP?")["answer"]
+
+
+def test_chat_routes_lecturer_queries_to_the_correct_data_scope(dataset):
+    db, users, labs = dataset
+    lookup = reply_to_chat(db, users[0], "Tìm lab nghiên cứu AI")
+    assert lookup["kind"] == "retrieval"
+    assert {source["entity_id"] for source in lookup["sources"]} == {lab.id for lab in labs}
+    assert all(source["type"] == "lab" for source in lookup["sources"])
+    candidates = reply_to_chat(db, users[0], "Tìm ứng viên React cho NLP Lab", minimum_gpa=8)
+    assert candidates["filters"]["gpa"] == {"operator": ">=", "value": 8}
+    # The named topic remains a hard filter, as it was in retrieval before chat routing.
+    assert not candidates["sources"]
+    candidates = reply_to_chat(db, users[0], "Tìm ứng viên React", minimum_gpa=8)
+    assert [source["title"] for source in candidates["sources"]] == ["Visible Student"]
+
+
 def test_no_external_call_without_every_profile_consent(dataset, monkeypatch):
     db, users, _ = dataset
     monkeypatch.setenv("AI_MODE", "openai")
@@ -295,6 +384,10 @@ def test_ai_routes_authentication_and_import_ownership(client, login, monkeypatc
     monkeypatch.setattr("app.routers.intelligence.preview_research_import", forbidden)
     assert client.post("/api/ai/chat", json={"message": "AI"}).status_code == 401
     login()
+    chat = client.post("/api/ai/chat", json={"message": "Xin chào!", "minimum_gpa": 8})
+    assert chat.status_code == 200
+    assert chat.json()["kind"] == "conversation"
+    assert chat.json()["sources"] == []
     assert client.get("/api/ai/matches").status_code == 200
     assert client.post("/api/ai/import", json={"url": "https://uit.edu.vn/research", "lab_id": 1}).status_code == 403
     client.post("/api/auth/logout")

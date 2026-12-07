@@ -11,18 +11,19 @@ from app.database import get_db
 from app.models import Lab, Publication, ResearchChunk, User
 from app.services.intelligence import (
     CrawlError,
-    answer_query,
     classify_text,
     preview_research_import,
     profile_lab_match,
     validate_crawl_url,
 )
+from app.services.research_chat import reply_to_chat
 
 router = APIRouter(prefix="/api/ai", tags=["intelligence"])
 
 
 class ChatRequest(BaseModel):
     message: str = Field(min_length=1, max_length=4000)
+    minimum_gpa: float | None = Field(default=None, ge=0, le=10)
     # Accepted for UI compatibility; not persisted, indexed, or sent externally.
     history: list[dict] = Field(default_factory=list, max_length=20)
 
@@ -55,7 +56,7 @@ def _owned_lab(db: Session, lab_id: int, actor: User) -> Lab:
 def chat(payload: ChatRequest, db: Session = Depends(get_db), actor: User = Depends(get_current_user)):
     if not payload.message.strip():
         raise HTTPException(status_code=422, detail="Vui lòng nhập câu hỏi.")
-    return answer_query(db, actor, payload.message)
+    return reply_to_chat(db, actor, payload.message, minimum_gpa=payload.minimum_gpa)
 
 
 @router.get("/matches")

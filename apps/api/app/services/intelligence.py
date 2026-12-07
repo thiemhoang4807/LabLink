@@ -26,9 +26,9 @@ from urllib.request import Request, urlopen
 from urllib.robotparser import RobotFileParser
 
 from sqlalchemy import select
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, selectinload
 
-from app.models import Application, ApplicationDocument, Document, Lab, Publication, ResearchChunk, User
+from app.models import Application, ApplicationDocument, Document, Lab, ResearchChunk, User
 
 
 DIMENSIONS = 256
@@ -329,9 +329,9 @@ def profile_lab_match(student: User, lab: Lab) -> dict:
     return {"lab_id": lab.id, "score": score, "reasons": reasons, "gaps": gaps, "eligible_gpa": eligible_gpa}
 
 
-def scoped_records(db: Session, actor: User) -> list[dict]:
+def scoped_records(db: Session, actor: User, *, public_labs: bool = False) -> list[dict]:
     """Authorize BEFORE retrieving/indexing; never search the global student table."""
-    if actor.role == "lecturer":
+    if actor.role == "lecturer" and not public_labs:
         students = db.scalars(select(User).join(Application, Application.student_id == User.id).join(Lab, Application.lab_id == Lab.id).where(Lab.owner_id == actor.id, Application.status != "withdrawn").distinct()).all()
         records = []
         for student in students:
@@ -344,10 +344,10 @@ def scoped_records(db: Session, actor: User) -> list[dict]:
             content = json.dumps({"name": student.name, "bio": student.bio, **facts, "attached_cv": cv_documents}, ensure_ascii=False)
             records.append({"id": f"student:{student.id}", "source_id": student.id, "type": "student", "title": student.name, "url": None, "content": content, "remote_content": json.dumps(facts, ensure_ascii=False), "cv_documents": cv_documents, "consent_ai": student.consent_ai, **facts})
         return records
-    labs = db.scalars(select(Lab).where(Lab.is_open.is_(True))).all()
+    labs = db.scalars(select(Lab).where(Lab.is_open.is_(True)).options(selectinload(Lab.publications))).all()
     records = []
     for lab in labs:
-        publications = db.scalars(select(Publication).where(Publication.lab_id == lab.id).order_by(Publication.year.desc())).all()
+        publications = sorted(lab.publications, key=lambda paper: (paper.year or 0, paper.id), reverse=True)
         # Public research only; no private lecturer or student documents here.
         research = [{"title": p.title, "abstract": p.abstract[:3000], "url": p.url, "year": p.year} for p in publications[:30]]
         content = json.dumps({"lab": lab.name, "summary": lab.summary, "description": lab.description, "topics": lab.topics, "skills": lab.skills, "min_gpa": lab.min_gpa, "publications": research}, ensure_ascii=False)
@@ -399,12 +399,7 @@ class OpenAIProvider:
             with urlopen(request, timeout=20) as response:
                 return json.loads(response.read(MAX_DOWNLOAD_BYTES))
         except HTTPError as exc:
-            err_body = ""
-            try:
-                err_body = exc.read(512).decode("utf-8", errors="replace")
-            except Exception:
-                pass
-            print(f"AI provider HTTPError {exc.code} on {endpoint}: {err_body}", flush=True)
+            logger.warning("AI provider HTTP %s on %s", exc.code, endpoint)
             if exc.code == 402:
                 raise ProviderError("API key AI không khả dụng (HTTP 402); đã chuyển sang truy xuất nội bộ.") from exc
             if exc.code == 429:
@@ -428,6 +423,27 @@ class OpenAIProvider:
             return normalized
         except (KeyError, TypeError, ValueError) as exc:
             raise ProviderError("Phản hồi embedding không hợp lệ; đã dùng truy xuất nội bộ.") from exc
+
+    def chat_text(self, task: str) -> str:
+        payload = self.call("/chat/completions", {
+            "model": self.chat_model,
+            "temperature": 0.4,
+            "max_tokens": 500,
+            "messages": [
+                {"role": "system", "content": (
+                    "Bạn là trợ lý nghiên cứu của LabLink. Trả lời ngắn gọn bằng tiếng Việt."
+                    " Chỉ thực hiện tác vụ được yêu cầu, không suy đoán về hồ sơ, phòng lab hay công trình tại UIT."
+                )},
+                {"role": "user", "content": task},
+            ],
+        })
+        try:
+            answer = payload["choices"][0]["message"]["content"]
+            if not isinstance(answer, str) or not answer.strip():
+                raise ValueError("Empty text response")
+            return answer.strip()
+        except (KeyError, IndexError, TypeError, ValueError) as exc:
+            raise ProviderError("Phản hồi hội thoại AI không hợp lệ.") from exc
 
     def rerank(self, filters: dict, records: list[dict]) -> list[str]:
         # The model may choose known IDs; it cannot write new facts or candidates.
@@ -653,10 +669,11 @@ def _format_agent_answer(raw_answer: str, sources: list[dict]) -> str:
     return cleaned
 
 
-def answer_query(db: Session, actor: User, message: str) -> dict:
+def answer_query(db: Session, actor: User, message: str, *, public_labs: bool = False) -> dict:
+    search_candidates = actor.role == "lecturer" and not public_labs
     filters = extract_filters(message)
     applicant_gpa = actor.gpa if actor.role == "student" else None
-    all_scoped = scoped_records(db, actor)
+    all_scoped = scoped_records(db, actor, public_labs=public_labs)
     all_consented = all(record["consent_ai"] for record in all_scoped)
     records = [record for record in all_scoped if matches_filters(record, filters, applicant_gpa=applicant_gpa)]
     hard_constraints = bool(filters.get("gpa") or filters["skills"] or filters["topics"] or filters.get("skills_any") or filters.get("topics_any") or filters.get("skills_excluded") or filters.get("topics_excluded"))
@@ -664,6 +681,11 @@ def answer_query(db: Session, actor: User, message: str) -> dict:
     # context never adds hidden hard constraints or leaves the server unconsented.
     retrieval_query = message
     ranking_context = dict(filters)
+    # Local matching supports arbitrary custom skills, but query labels from
+    # free text may contain personal data. Only known labels leave the app.
+    for key in ("skills", "skills_any", "skills_excluded"):
+        if key in ranking_context:
+            ranking_context[key] = sorted(canonical_skills(ranking_context[key]).intersection(SKILLS))
     personalized = bool(re.search(r"\b(?:phu hop|cua toi|voi toi|for me|my skills|my profile|nguyen vong cua toi)\b", normalize(message)))
     requester_profile = None
     if actor.role == "student" and (not hard_constraints or personalized):
@@ -804,11 +826,11 @@ def answer_query(db: Session, actor: User, message: str) -> dict:
     if generated_answer:
         answer = _format_agent_answer(generated_answer, sources)
     elif sources:
-        lead = "Các hồ sơ đã nộp vào lab của bạn phù hợp với điều kiện:" if actor.role == "lecturer" else "Các lab đang tuyển phù hợp với điều kiện đã nêu:"
+        lead = "Các hồ sơ đã nộp vào lab của bạn phù hợp với điều kiện:" if search_candidates else "Các lab đang tuyển phù hợp với điều kiện đã nêu:"
         answer = lead + "\n\n" + "\n\n".join(f"[{index}] {source['title']} — {source['excerpt']}" for index, source in enumerate(sources, 1))
         answer += "\n\nĐiểm xếp hạng hỗ trợ tham khảo; giảng viên quyết định tuyển chọn."
     else:
-        answer = "Chưa tìm thấy hồ sơ đã nộp vào lab của bạn thỏa tất cả điều kiện. Hãy thử giảm điều kiện hoặc kiểm tra hồ sơ đã nhận." if actor.role == "lecturer" else "Chưa tìm thấy lab đang tuyển thỏa tất cả điều kiện. Hãy thử kỹ năng hoặc hướng nghiên cứu khác."
+        answer = "Chưa tìm thấy hồ sơ đã nộp vào lab của bạn thỏa tất cả điều kiện. Hãy thử giảm điều kiện hoặc kiểm tra hồ sơ đã nhận." if search_candidates else "Chưa tìm thấy lab đang tuyển thỏa tất cả điều kiện. Hãy thử kỹ năng hoặc hướng nghiên cứu khác."
     return {
         "answer": answer,
         "mode": mode,
