@@ -72,7 +72,7 @@
   --shadow-lg: 0 28px 60px -12px rgba(12, 16, 41, 0.34);
 
   --glass-bg: rgba(255, 255, 255, 0.38);
-  --glass-bg-strong: rgba(255, 255, 255, 0.6);
+  --glass-bg-strong: rgba(255, 255, 255, 0.92);
   --glass-sheen: linear-gradient(
     135deg,
     rgba(255, 255, 255, 0.48) 0%,
@@ -197,7 +197,7 @@
   --shadow-lg: 0 24px 52px -12px rgba(0, 0, 0, 0.56);
 
   --glass-bg: rgba(22, 27, 42, 0.38);
-  --glass-bg-strong: rgba(24, 30, 48, 0.62);
+  --glass-bg-strong: rgba(22, 27, 42, 0.92);
   --glass-sheen: linear-gradient(
     135deg,
     rgba(255, 255, 255, 0.1) 0%,
@@ -1024,9 +1024,9 @@ tbody tr:hover td {
   position: fixed;
   inset: 0;
   z-index: 90;
-  background-color: rgba(12, 16, 41, 0.42);
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
+  background-color: rgba(12, 16, 41, 0.52);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
   display: grid;
   place-items: center;
   padding: 20px;
@@ -1287,7 +1287,7 @@ tbody tr:hover td {
 }
 
 :root[data-theme="dark"] .modal {
-  background-color: rgba(22, 27, 42, 0.62);
+  background-color: var(--glass-bg-strong);
   background-image: var(--glass-sheen);
   border-color: rgba(255, 255, 255, 0.16);
   box-shadow: var(--glass-shadow), var(--shadow-lg);
